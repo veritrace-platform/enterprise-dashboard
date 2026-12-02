@@ -465,7 +465,7 @@ export function ShipmentListView() {
             </Select>
           </div>
 
-          <div className="space-y-1">
+          {/* <div className="space-y-1">
             <span className="text-[11px] font-semibold text-slate-500">
               Vai trò tham gia (Party)
             </span>
@@ -489,9 +489,9 @@ export function ShipmentListView() {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </div> */}
 
-          <div className="flex items-end justify-end">
+          <div className="flex items-end">
             <Button
               type="button"
               variant="outline"
@@ -664,32 +664,32 @@ export function ShipmentListView() {
                     <TableCell className="py-4">
                       {isUnassignedCreated && (
                         <span className="inline-flex items-center rounded-md bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-bold text-[#2563EB]">
-                          CREATED
+                          Đã tạo vận đơn
                         </span>
                       )}
                       {isAssignedCreated && (
                         <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700">
-                          ASSIGNED
+                          Đã gán tài xế
                         </span>
                       )}
                       {shipment.status === "IN_TRANSIT" && (
                         <span className="inline-flex items-center rounded-md bg-sky-50 px-2.5 py-1 font-mono text-[11px] font-bold text-sky-700">
-                          IN_TRANSIT
+                          Đang vận chuyển
                         </span>
                       )}
                       {shipment.status === "DELIVERED" && (
                         <span className="inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-700">
-                          DELIVERED
+                          Đã giao
                         </span>
                       )}
                       {shipment.status === "CANCELLED" && (
                         <span className="inline-flex items-center rounded-md bg-neutral-100 px-2.5 py-1 font-mono text-[11px] font-bold text-neutral-600">
-                          CANCELLED
+                          Đã hủy
                         </span>
                       )}
                       {shipment.status === "RECALLED" && (
                         <span className="inline-flex items-center rounded-md bg-rose-50 px-2.5 py-1 font-mono text-[11px] font-bold text-rose-700">
-                          RECALLED
+                          Đã bị thu hồi
                         </span>
                       )}
                     </TableCell>

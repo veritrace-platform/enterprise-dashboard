@@ -69,9 +69,12 @@ import {
   canCancelShipment,
   canConfirmDelivery,
   canIssuePickupCode,
+  canListDrivers,
   canPrintLogisticLabel,
   canRecallLot,
+  getShipmentParties,
   hasExternalCarrier,
+  type ParticipantRole,
 } from "@/lib/auth/permission";
 import { formatSscc, parseAndValidateSscc } from "@/lib/gs1/sscc";
 import type { NotificationReading } from "@/lib/realtime/events";
@@ -240,7 +243,21 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
       })
     : { allowed: false };
 
-  const driversQuery = useActiveDriversQuery(assignDriverPerm.allowed);
+  const parties = useMemo(
+    () =>
+      shipment
+        ? getShipmentParties(user, shipment)
+        : new Set<ParticipantRole>(),
+    [shipment, user],
+  );
+  const isOwner = parties.has("OWNER");
+  const isCarrier = parties.has("CARRIER");
+  const isConsigneeOnly = parties.has("CONSIGNEE") && !isOwner && !isCarrier;
+  const isCarrierOnly = isCarrier && !isOwner;
+
+  const driversQuery = useActiveDriversQuery(
+    Boolean(user && shipment && isCarrier && canListDrivers(user)),
+  );
 
   const assignCarrierMutation = useAssignCarrierMutation(shipmentId);
   const assignDriverMutation = useAssignDriverMutation(shipmentId);
@@ -252,6 +269,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
 
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
   const [actionProblem, setActionProblem] = useState<ApiProblem | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [carrierMode, setCarrierMode] = useState<"EXTERNAL" | "IN_HOUSE">(
     "EXTERNAL",
   );
@@ -278,13 +296,22 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
   );
   const [liveReadings, setLiveReadings] = useState<NotificationReading[]>([]);
 
-  // Determine active step from URL query param, manual selection, or shipment status
+  // Determine active step from role, URL query param, manual selection, or shipment status
   const urlStep = searchParams.get("step");
   const activeStep: DetailStep = useMemo(() => {
+    if (isConsigneeOnly) {
+      return "4";
+    }
     if (manualStep) {
+      if (isCarrierOnly && manualStep === "3") {
+        return "4";
+      }
       return manualStep;
     }
     if (urlStep === "2" || urlStep === "3" || urlStep === "4") {
+      if (isCarrierOnly && urlStep === "3") {
+        return "4";
+      }
       return urlStep;
     }
     if (!shipment) {
@@ -294,14 +321,15 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
       return "2";
     }
     if (shipment.status === "CREATED" && shipment.assigned_driver_id) {
-      return "3";
+      return isCarrierOnly ? "2" : "3";
     }
     return "4";
-  }, [manualStep, shipment, urlStep]);
+  }, [isCarrierOnly, isConsigneeOnly, manualStep, shipment, urlStep]);
 
   function selectStep(step: DetailStep) {
     setManualStep(step);
     setActionProblem(null);
+    setActionNotice(null);
     router.replace(`/shipments/${shipmentId}?step=${step}`);
   }
 
@@ -319,25 +347,28 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
     }
   }, [selectedDriverId, shipment?.assigned_driver_id]);
 
+  const shipmentStatus = shipment?.status;
+  const shipmentSscc = shipment?.sscc;
+
   // Subscribe to real-time telemetry while IN_TRANSIT
   useEffect(() => {
-    if (shipment?.status !== "IN_TRANSIT") {
+    if (shipmentStatus !== "IN_TRANSIT" || !shipmentSscc) {
       return;
     }
-    return subscribeTelemetry(shipment.sscc, (reading) => {
+    return subscribeTelemetry(shipmentSscc, (reading) => {
       setLiveReadings((prev) => [...prev.slice(-119), reading]);
     });
-  }, [shipment, subscribeTelemetry]);
+  }, [shipmentSscc, shipmentStatus, subscribeTelemetry]);
 
   // Render GS1-128 Barcode on Step 3 voucher canvas
   useEffect(() => {
-    if (activeStep !== "3" || !shipment || !barcodeCanvasRef.current) {
+    if (activeStep !== "3" || !shipmentSscc || !barcodeCanvasRef.current) {
       return;
     }
     try {
       bwipjs.toCanvas(barcodeCanvasRef.current, {
         bcid: "gs1-128",
-        text: `(00)${shipment.sscc}`,
+        text: `(00)${shipmentSscc}`,
         scale: 2,
         height: 14,
         includetext: false,
@@ -345,24 +376,33 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
     } catch {
       // Ignore in non-canvas environments
     }
-  }, [activeStep, shipment]);
+  }, [activeStep, shipmentSscc]);
 
   // Countdown timer for issued 6-digit pickup code
   useEffect(() => {
     if (!issuedPickupCode) {
       return;
     }
+    const expiresAtMs = new Date(issuedPickupCode.expires_at).getTime();
+    let timer: ReturnType<typeof setInterval> | null = null;
     function updateCountdown() {
-      if (!issuedPickupCode) {
-        return;
+      const remainingSec = Math.max(
+        0,
+        Math.floor((expiresAtMs - Date.now()) / 1000),
+      );
+      setCountdownSeconds(remainingSec);
+      if (remainingSec <= 0 && timer !== null) {
+        clearInterval(timer);
+        timer = null;
       }
-      const remainingMs =
-        new Date(issuedPickupCode.expires_at).getTime() - Date.now();
-      setCountdownSeconds(Math.max(0, Math.floor(remainingMs / 1000)));
     }
     updateCountdown();
-    const timer = setInterval(updateCountdown, 1000);
-    return () => clearInterval(timer);
+    timer = setInterval(updateCountdown, 1000);
+    return () => {
+      if (timer !== null) {
+        clearInterval(timer);
+      }
+    };
   }, [issuedPickupCode]);
 
   function copyValue(key: string, text: string) {
@@ -408,13 +448,16 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
     if (!parsed.success) {
       return;
     }
+    const targetCode = parsed.data.carrierTenantCode.toUpperCase();
     setActionProblem(null);
+    setActionNotice(null);
     try {
-      await assignCarrierMutation.mutateAsync(
-        parsed.data.carrierTenantCode.toUpperCase(),
-      );
+      await assignCarrierMutation.mutateAsync(targetCode);
       setCarrierCodeInput("");
       setResolvedCarrierTenant(null);
+      setActionNotice(
+        `Đã ủy thác vận đơn thành công cho ${targetCode}. Đang chờ ${targetCode} phân công tài xế trước khi có thể cấp mã Pickup ở Bước 3.`,
+      );
     } catch (error) {
       if (isApiError(error)) {
         setActionProblem(error.problem);
@@ -429,8 +472,17 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
       return;
     }
     setActionProblem(null);
+    setActionNotice(null);
     try {
       await assignDriverMutation.mutateAsync(parsed.data.driverUserId);
+      const driver = activeDrivers.find(
+        (d) => d.id === parsed.data.driverUserId,
+      );
+      setActionNotice(
+        driver
+          ? `Đã gán tài xế ${driver.full_name} (${driver.email}) cho vận đơn thành công. Bên giao hàng hiện đã có thể cấp mã Pickup 6 chữ số.`
+          : "Đã gán tài xế cho vận đơn thành công. Bên giao hàng hiện đã có thể cấp mã Pickup 6 chữ số.",
+      );
     } catch (error) {
       if (isApiError(error)) {
         setActionProblem(error.problem);
@@ -651,6 +703,11 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
   const assignedDriverObj = activeDrivers.find(
     (d) => d.id === shipment.assigned_driver_id,
   );
+  const assignedDriverName =
+    assignedDriverObj?.full_name ??
+    (shipment.assigned_driver_id
+      ? `Tài xế ${carrierParticipant?.tenant_code ?? "vận tải"}`
+      : null);
 
   const minTemp = shipment.product.min_temp_celsius;
   const maxTemp = shipment.product.max_temp_celsius;
@@ -748,199 +805,347 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
         </div>
       </header>
 
-      {/* 4-Step Horizontal Stepper */}
-      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs sm:grid-cols-4">
-        {/* Step 1: Lập vận đơn (Always Complete on detail page) */}
-        <Link
-          href="/shipments/new"
-          className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/40 px-4 py-3 text-left transition hover:bg-blue-50/80"
-        >
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white">
-            <Check className="size-3.5" />
-          </span>
-          <div className="min-w-0">
-            <div className="text-[10px] font-bold tracking-wider text-[#2563EB] uppercase">
-              BƯỚC 1 · COMPLETE
-            </div>
-            <div className="truncate text-xs font-bold text-slate-900">
-              Lập vận đơn
+      {/* Role-Aware Horizontal Stepper */}
+      {isConsigneeOnly ? (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-200/80 bg-blue-50/50 px-5 py-4 shadow-xs">
+          <div className="flex items-center gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-white">
+              <PackageCheck className="size-4.5" aria-hidden="true" />
+            </span>
+            <div>
+              <div className="font-mono text-[10px] font-bold tracking-wider text-[#2563EB] uppercase">
+                VAI TRÒ: BÊN NHẬN HÀNG (CONSIGNEE)
+              </div>
+              <div className="text-sm font-extrabold text-slate-900">
+                Giám sát hành trình chuỗi lạnh &amp; Xác nhận nhận hàng (ePOD)
+              </div>
             </div>
           </div>
-        </Link>
-
-        {/* Step 2: Điều phối & Tài xế */}
-        <button
-          type="button"
-          onClick={() => selectStep("2")}
-          className={cn(
-            "flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left transition",
-            activeStep === "2"
-              ? "bg-[#0F172A] text-white shadow-xs"
-              : step2Completed
-                ? "border border-blue-100 bg-blue-50/40 hover:bg-blue-50/80"
-                : "border border-slate-100 bg-slate-50/60 hover:bg-slate-100",
+          {confirmDeliveryPerm.allowed && (
+            <Button
+              type="button"
+              onClick={() => openDialog("delivery")}
+              className="h-10 rounded-xl bg-[#0F172A] px-4 text-xs font-bold text-white hover:bg-[#1E293B]"
+            >
+              <CheckCircle2 className="size-4" aria-hidden="true" />
+              <span>Xác nhận Nhận hàng (ePOD)</span>
+            </Button>
           )}
-        >
-          <span
+        </div>
+      ) : isCarrierOnly ? (
+        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => selectStep("2")}
             className={cn(
-              "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold",
+              "flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left transition",
               activeStep === "2"
-                ? "bg-[#2563EB] text-white"
+                ? "bg-[#0F172A] text-white shadow-xs"
                 : step2Completed
-                  ? "bg-[#2563EB] text-white"
-                  : "bg-slate-200 text-slate-600",
+                  ? "border border-blue-100 bg-blue-50/40 hover:bg-blue-50/80"
+                  : "border border-slate-100 bg-slate-50/60 hover:bg-slate-100",
             )}
           >
-            {step2Completed && activeStep !== "2" ? (
-              <Check className="size-3.5" />
-            ) : (
-              "2"
-            )}
-          </span>
-          <div className="min-w-0">
-            <div
+            <span
               className={cn(
-                "text-[10px] font-bold tracking-wider uppercase",
-                activeStep === "2"
-                  ? "text-blue-400"
+                "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold",
+                activeStep === "2" || step2Completed
+                  ? "bg-[#2563EB] text-white"
+                  : "bg-slate-200 text-slate-600",
+              )}
+            >
+              {step2Completed && activeStep !== "2" ? (
+                <Check className="size-3.5" />
+              ) : (
+                "1"
+              )}
+            </span>
+            <div className="min-w-0">
+              <div
+                className={cn(
+                  "text-[10px] font-bold tracking-wider uppercase",
+                  activeStep === "2"
+                    ? "text-blue-400"
+                    : step2Completed
+                      ? "text-[#2563EB]"
+                      : "text-slate-400",
+                )}
+              >
+                {activeStep === "2"
+                  ? "VAI TRÒ VẬN TẢI · ĐANG THỰC HIỆN"
                   : step2Completed
-                    ? "text-[#2563EB]"
-                    : "text-slate-400",
-              )}
-            >
-              {activeStep === "2"
-                ? "BƯỚC 2 · ĐANG THỰC HIỆN"
-                : step2Completed
-                  ? "BƯỚC 2 · COMPLETE"
-                  : "BƯỚC 2"}
+                    ? "ĐIỀU PHỐI · COMPLETE"
+                    : "BƯỚC 1"}
+              </div>
+              <div
+                className={cn(
+                  "truncate text-xs font-bold",
+                  activeStep === "2" ? "text-white" : "text-slate-900",
+                )}
+              >
+                Tiếp nhận Ủy thác &amp; Gán Tài xế
+              </div>
             </div>
-            <div
-              className={cn(
-                "truncate text-xs font-bold",
-                activeStep === "2" ? "text-white" : "text-slate-900",
-              )}
-            >
-              Điều phối &amp; Tài xế
-            </div>
-          </div>
-        </button>
+          </button>
 
-        {/* Step 3: Xuất kho & Pickup Dock */}
-        <button
-          type="button"
-          onClick={() => selectStep("3")}
-          className={cn(
-            "flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left transition",
-            activeStep === "3"
-              ? "bg-[#0F172A] text-white shadow-xs"
-              : step3Completed
-                ? "border border-blue-100 bg-blue-50/40 hover:bg-blue-50/80"
-                : "border border-slate-100 bg-slate-50/60 hover:bg-slate-100",
-          )}
-        >
-          <span
+          <button
+            type="button"
+            onClick={() => selectStep("4")}
             className={cn(
-              "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold",
-              activeStep === "3"
-                ? "bg-[#2563EB] text-white"
-                : step3Completed
-                  ? "bg-[#2563EB] text-white"
-                  : "bg-slate-200 text-slate-600",
-            )}
-          >
-            {step3Completed && activeStep !== "3" ? (
-              <Check className="size-3.5" />
-            ) : (
-              "3"
-            )}
-          </span>
-          <div className="min-w-0">
-            <div
-              className={cn(
-                "text-[10px] font-bold tracking-wider uppercase",
-                activeStep === "3"
-                  ? "text-blue-400"
-                  : step3Completed
-                    ? "text-[#2563EB]"
-                    : "text-slate-400",
-              )}
-            >
-              {activeStep === "3"
-                ? "BƯỚC 3 · ĐANG THỰC HIỆN"
-                : step3Completed
-                  ? "BƯỚC 3 · COMPLETE"
-                  : "BƯỚC 3"}
-            </div>
-            <div
-              className={cn(
-                "truncate text-xs font-bold",
-                activeStep === "3" ? "text-white" : "text-slate-900",
-              )}
-            >
-              Xuất kho &amp; Pickup Dock
-            </div>
-          </div>
-        </button>
-
-        {/* Step 4: Vận chuyển & ePOD */}
-        <button
-          type="button"
-          onClick={() => selectStep("4")}
-          className={cn(
-            "flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left transition",
-            activeStep === "4"
-              ? "bg-[#0F172A] text-white shadow-xs"
-              : shipment.status === "DELIVERED"
-                ? "border border-blue-100 bg-blue-50/40 hover:bg-blue-50/80"
-                : "border border-slate-100 bg-slate-50/60 hover:bg-slate-100",
-          )}
-        >
-          <span
-            className={cn(
-              "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold",
+              "flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left transition",
               activeStep === "4"
-                ? "bg-[#2563EB] text-white"
+                ? "bg-[#0F172A] text-white shadow-xs"
                 : shipment.status === "DELIVERED"
-                  ? "bg-[#2563EB] text-white"
-                  : "bg-slate-200 text-slate-600",
+                  ? "border border-blue-100 bg-blue-50/40 hover:bg-blue-50/80"
+                  : "border border-slate-100 bg-slate-50/60 hover:bg-slate-100",
             )}
           >
-            {shipment.status === "DELIVERED" && activeStep !== "4" ? (
-              <Check className="size-3.5" />
-            ) : (
-              "4"
-            )}
-          </span>
-          <div className="min-w-0">
-            <div
+            <span
               className={cn(
-                "text-[10px] font-bold tracking-wider uppercase",
-                activeStep === "4"
-                  ? "text-blue-400"
+                "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold",
+                activeStep === "4" || shipment.status === "DELIVERED"
+                  ? "bg-[#2563EB] text-white"
+                  : "bg-slate-200 text-slate-600",
+              )}
+            >
+              {shipment.status === "DELIVERED" && activeStep !== "4" ? (
+                <Check className="size-3.5" />
+              ) : (
+                "2"
+              )}
+            </span>
+            <div className="min-w-0">
+              <div
+                className={cn(
+                  "text-[10px] font-bold tracking-wider uppercase",
+                  activeStep === "4"
+                    ? "text-blue-400"
+                    : shipment.status === "DELIVERED"
+                      ? "text-[#2563EB]"
+                      : "text-slate-400",
+                )}
+              >
+                {activeStep === "4"
+                  ? "GIÁM SÁT · ĐANG XEM"
                   : shipment.status === "DELIVERED"
-                    ? "text-[#2563EB]"
-                    : "text-slate-400",
-              )}
-            >
-              {activeStep === "4"
-                ? "BƯỚC 4 · ĐANG THỰC HIỆN"
-                : shipment.status === "DELIVERED"
-                  ? "BƯỚC 4 · COMPLETE"
-                  : "BƯỚC 4"}
+                    ? "VẬN CHUYỂN · COMPLETE"
+                    : "BƯỚC 2"}
+              </div>
+              <div
+                className={cn(
+                  "truncate text-xs font-bold",
+                  activeStep === "4" ? "text-white" : "text-slate-900",
+                )}
+              >
+                Hành trình, Nhiệt độ &amp; Hash Chain
+              </div>
             </div>
-            <div
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs sm:grid-cols-4">
+          {/* Step 1: Lập vận đơn (Always Complete on detail page) */}
+          <Link
+            href="/shipments/new"
+            className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/40 px-4 py-3 text-left transition hover:bg-blue-50/80"
+          >
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white">
+              <Check className="size-3.5" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold tracking-wider text-[#2563EB] uppercase">
+                BƯỚC 1 · COMPLETE
+              </div>
+              <div className="truncate text-xs font-bold text-slate-900">
+                Lập vận đơn
+              </div>
+            </div>
+          </Link>
+
+          {/* Step 2: Điều phối & Tài xế */}
+          <button
+            type="button"
+            onClick={() => selectStep("2")}
+            className={cn(
+              "flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left transition",
+              activeStep === "2"
+                ? "bg-[#0F172A] text-white shadow-xs"
+                : step2Completed
+                  ? "border border-blue-100 bg-blue-50/40 hover:bg-blue-50/80"
+                  : "border border-slate-100 bg-slate-50/60 hover:bg-slate-100",
+            )}
+          >
+            <span
               className={cn(
-                "truncate text-xs font-bold",
-                activeStep === "4" ? "text-white" : "text-slate-900",
+                "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold",
+                activeStep === "2"
+                  ? "bg-[#2563EB] text-white"
+                  : step2Completed
+                    ? "bg-[#2563EB] text-white"
+                    : "bg-slate-200 text-slate-600",
               )}
             >
-              Vận chuyển &amp; ePOD
+              {step2Completed && activeStep !== "2" ? (
+                <Check className="size-3.5" />
+              ) : (
+                "2"
+              )}
+            </span>
+            <div className="min-w-0">
+              <div
+                className={cn(
+                  "text-[10px] font-bold tracking-wider uppercase",
+                  activeStep === "2"
+                    ? "text-blue-400"
+                    : step2Completed
+                      ? "text-[#2563EB]"
+                      : "text-slate-400",
+                )}
+              >
+                {activeStep === "2"
+                  ? "BƯỚC 2 · ĐANG THỰC HIỆN"
+                  : step2Completed
+                    ? "BƯỚC 2 · COMPLETE"
+                    : "BƯỚC 2"}
+              </div>
+              <div
+                className={cn(
+                  "truncate text-xs font-bold",
+                  activeStep === "2" ? "text-white" : "text-slate-900",
+                )}
+              >
+                Điều phối &amp; Tài xế
+              </div>
             </div>
-          </div>
-        </button>
-      </div>
+          </button>
+
+          {/* Step 3: Xuất kho & Pickup Dock */}
+          <button
+            type="button"
+            onClick={() => selectStep("3")}
+            className={cn(
+              "flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left transition",
+              activeStep === "3"
+                ? "bg-[#0F172A] text-white shadow-xs"
+                : step3Completed
+                  ? "border border-blue-100 bg-blue-50/40 hover:bg-blue-50/80"
+                  : "border border-slate-100 bg-slate-50/60 hover:bg-slate-100",
+            )}
+          >
+            <span
+              className={cn(
+                "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold",
+                activeStep === "3"
+                  ? "bg-[#2563EB] text-white"
+                  : step3Completed
+                    ? "bg-[#2563EB] text-white"
+                    : "bg-slate-200 text-slate-600",
+              )}
+            >
+              {step3Completed && activeStep !== "3" ? (
+                <Check className="size-3.5" />
+              ) : (
+                "3"
+              )}
+            </span>
+            <div className="min-w-0">
+              <div
+                className={cn(
+                  "text-[10px] font-bold tracking-wider uppercase",
+                  activeStep === "3"
+                    ? "text-blue-400"
+                    : step3Completed
+                      ? "text-[#2563EB]"
+                      : "text-slate-400",
+                )}
+              >
+                {activeStep === "3"
+                  ? "BƯỚC 3 · ĐANG THỰC HIỆN"
+                  : step3Completed
+                    ? "BƯỚC 3 · COMPLETE"
+                    : "BƯỚC 3"}
+              </div>
+              <div
+                className={cn(
+                  "truncate text-xs font-bold",
+                  activeStep === "3" ? "text-white" : "text-slate-900",
+                )}
+              >
+                Xuất kho &amp; Pickup Dock
+              </div>
+            </div>
+          </button>
+
+          {/* Step 4: Vận chuyển & ePOD */}
+          <button
+            type="button"
+            onClick={() => selectStep("4")}
+            className={cn(
+              "flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left transition",
+              activeStep === "4"
+                ? "bg-[#0F172A] text-white shadow-xs"
+                : shipment.status === "DELIVERED"
+                  ? "border border-blue-100 bg-blue-50/40 hover:bg-blue-50/80"
+                  : "border border-slate-100 bg-slate-50/60 hover:bg-slate-100",
+            )}
+          >
+            <span
+              className={cn(
+                "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold",
+                activeStep === "4"
+                  ? "bg-[#2563EB] text-white"
+                  : shipment.status === "DELIVERED"
+                    ? "bg-[#2563EB] text-white"
+                    : "bg-slate-200 text-slate-600",
+              )}
+            >
+              {shipment.status === "DELIVERED" && activeStep !== "4" ? (
+                <Check className="size-3.5" />
+              ) : (
+                "4"
+              )}
+            </span>
+            <div className="min-w-0">
+              <div
+                className={cn(
+                  "text-[10px] font-bold tracking-wider uppercase",
+                  activeStep === "4"
+                    ? "text-blue-400"
+                    : shipment.status === "DELIVERED"
+                      ? "text-[#2563EB]"
+                      : "text-slate-400",
+                )}
+              >
+                {activeStep === "4"
+                  ? "BƯỚC 4 · ĐANG THỰC HIỆN"
+                  : shipment.status === "DELIVERED"
+                    ? "BƯỚC 4 · COMPLETE"
+                    : "BƯỚC 4"}
+              </div>
+              <div
+                className={cn(
+                  "truncate text-xs font-bold",
+                  activeStep === "4" ? "text-white" : "text-slate-900",
+                )}
+              >
+                Vận chuyển &amp; ePOD
+              </div>
+            </div>
+          </button>
+        </div>
+      )}
 
       <ProblemBanner problem={actionProblem} />
+
+      {actionNotice && (
+        <output className="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-xs font-bold text-emerald-900 shadow-2xs">
+          <CheckCircle2
+            className="size-4 shrink-0 text-emerald-600"
+            aria-hidden="true"
+          />
+          <span>{actionNotice}</span>
+        </output>
+      )}
 
       {/* ===================================================================== */}
       {/* STEP 2: ĐIỀU PHỐI ĐỐI TÁC & GÁN TÀI XẾ                               */}
@@ -1182,18 +1387,32 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 )}
               </div>
 
-              <Button
-                type="submit"
-                disabled={
-                  !assignCarrierPerm.allowed ||
-                  !carrierCodeInput.trim() ||
-                  assignCarrierMutation.isPending
-                }
-                className="h-10 w-full rounded-xl bg-[#0F172A] text-xs font-bold text-white hover:bg-[#1E293B]"
-              >
-                <CheckCircle2 className="size-4" />
-                <span>Xác nhận &amp; Ủy thác Hãng vận tải</span>
-              </Button>
+              {hasExternalCarrier(shipment) ? (
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800">
+                  <CheckCircle2 className="size-4 text-emerald-600" />
+                  <span>
+                    Đã ủy thác cho{" "}
+                    {carrierParticipant?.tenant_code ?? "CARRIER"}
+                  </span>
+                </div>
+              ) : (
+                <Button
+                  type="submit"
+                  disabled={
+                    !assignCarrierPerm.allowed ||
+                    !carrierCodeInput.trim() ||
+                    assignCarrierMutation.isPending
+                  }
+                  className="h-10 w-full rounded-xl bg-[#0F172A] text-xs font-bold text-white hover:bg-[#1E293B]"
+                >
+                  <CheckCircle2 className="size-4" />
+                  <span>
+                    {assignCarrierMutation.isPending
+                      ? tApp("saving")
+                      : "Xác nhận & Ủy thác Hãng vận tải"}
+                  </span>
+                </Button>
+              )}
             </form>
 
             {/* Right Card: 2. Phân Bổ & Gán Tài Xế (Driver) */}
@@ -1248,7 +1467,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       <SelectValue
                         placeholder={
                           shipment.assigned_driver_id
-                            ? `Đã gán tài xế (${shipment.assigned_driver_id.slice(0, 8)}...)`
+                            ? (assignedDriverName ?? "Tài xế đã phân công")
                             : t("selectDriverPlaceholder")
                         }
                       />
@@ -1301,8 +1520,11 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                             </div>
                           </div>
                         ) : (
-                          <div className="mt-1 font-mono text-[11px] text-slate-500">
-                            User ID: {shipment.assigned_driver_id}
+                          <div className="mt-1 text-[11px] font-medium text-slate-500">
+                            Đơn vị vận tải:{" "}
+                            {carrierParticipant?.legal_name ??
+                              carrierParticipant?.tenant_code ??
+                              "—"}
                           </div>
                         )}
                       </div>
@@ -1323,18 +1545,66 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 )}
               </div>
 
-              <Button
-                type="submit"
-                disabled={
-                  !assignDriverPerm.allowed ||
-                  !selectedDriverId ||
-                  assignDriverMutation.isPending
-                }
-                className="h-10 w-full rounded-xl bg-[#2563EB] text-xs font-bold text-white hover:bg-[#1D4ED8]"
-              >
-                <UserCheck className="size-4" />
-                <span>Gán Tài Xế cho Vận Đơn</span>
-              </Button>
+              {!assignDriverPerm.allowed &&
+              isOwner &&
+              hasExternalCarrier(shipment) ? (
+                <div
+                  className={cn(
+                    "flex items-start gap-2.5 rounded-xl border p-3.5 text-xs font-semibold",
+                    shipment.assigned_driver_id
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                      : "border-amber-200 bg-amber-50 text-amber-900",
+                  )}
+                >
+                  {shipment.assigned_driver_id ? (
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                  ) : (
+                    <Clock className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                  )}
+                  <span>
+                    {shipment.assigned_driver_id
+                      ? `${carrierParticipant?.tenant_code ?? "Đối tác vận tải"} đã phân công tài xế. Bạn có thể chuyển sang Bước 3 để cấp mã Pickup Code.`
+                      : `Đang chờ ${carrierParticipant?.tenant_code ?? "đối tác vận tải"} đăng nhập và phân công tài xế trước khi cấp mã Pickup Code ở Bước 3.`}
+                  </span>
+                </div>
+              ) : (
+                <Button
+                  type="submit"
+                  disabled={
+                    !assignDriverPerm.allowed ||
+                    !selectedDriverId ||
+                    assignDriverMutation.isPending ||
+                    (Boolean(shipment.assigned_driver_id) &&
+                      selectedDriverId === shipment.assigned_driver_id)
+                  }
+                  className={cn(
+                    "h-10 w-full rounded-xl text-xs font-bold text-white",
+                    shipment.assigned_driver_id &&
+                      selectedDriverId === shipment.assigned_driver_id
+                      ? "bg-emerald-600 opacity-100! hover:bg-emerald-600"
+                      : "bg-[#2563EB] hover:bg-[#1D4ED8]",
+                  )}
+                >
+                  {shipment.assigned_driver_id &&
+                  selectedDriverId === shipment.assigned_driver_id ? (
+                    <>
+                      <CheckCircle2 className="size-4" />
+                      <span>Đã gán tài xế cho vận đơn</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck className="size-4" />
+                      <span>
+                        {assignDriverMutation.isPending
+                          ? tApp("saving")
+                          : shipment.assigned_driver_id
+                            ? "Cập nhật Tài xế khác"
+                            : "Gán Tài Xế cho Vận Đơn"}
+                      </span>
+                    </>
+                  )}
+                </Button>
+              )}
             </form>
           </div>
 
@@ -1440,11 +1710,9 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                         {p.role === "CARRIER" && (
                           <div>
                             <div className="font-bold text-slate-800">
-                              {assignedDriverObj
-                                ? `${assignedDriverObj.full_name} (Tài xế)`
-                                : shipment.assigned_driver_id
-                                  ? `Driver ID: ${shipment.assigned_driver_id.slice(0, 8)}...`
-                                  : "Chưa gán tài xế"}
+                              {assignedDriverName
+                                ? `${assignedDriverName} (Tài xế)`
+                                : "Chưa gán tài xế"}
                             </div>
                             {assignedDriverObj && (
                               <div className="text-[11px] text-slate-400">
@@ -1517,14 +1785,25 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               >
                 <Link href="/shipments">← Quay lại Danh sách</Link>
               </Button>
-              <Button
-                type="button"
-                onClick={() => selectStep("3")}
-                className="h-10 gap-2 rounded-xl bg-[#0F172A] px-5 text-xs font-bold text-white hover:bg-[#1E293B]"
-              >
-                <span>Cấp mã lấy hàng tại Dock</span>
-                <ArrowRight className="size-4" />
-              </Button>
+              {isCarrierOnly ? (
+                <Button
+                  type="button"
+                  onClick={() => selectStep("4")}
+                  className="h-10 gap-2 rounded-xl bg-[#0F172A] px-5 text-xs font-bold text-white hover:bg-[#1E293B]"
+                >
+                  <span>Theo dõi Hành trình &amp; Hash Chain</span>
+                  <ArrowRight className="size-4" />
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  onClick={() => selectStep("3")}
+                  className="h-10 gap-2 rounded-xl bg-[#0F172A] px-5 text-xs font-bold text-white hover:bg-[#1E293B]"
+                >
+                  <span>Cấp mã lấy hàng tại Dock</span>
+                  <ArrowRight className="size-4" />
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -1535,6 +1814,42 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
       {/* ===================================================================== */}
       {activeStep === "3" && (
         <div className="space-y-5">
+          {!shipment.assigned_driver_id && shipment.status === "CREATED" && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 px-5 py-4 text-xs text-amber-950"
+            >
+              <div className="flex items-start gap-2.5">
+                <Clock className="mt-0.5 size-4.5 shrink-0 text-amber-600" />
+                <div className="space-y-0.5">
+                  <p className="font-extrabold">
+                    Chưa thể cấp mã Pickup Code — Đang chờ gán Tài xế
+                  </p>
+                  <p className="font-medium text-amber-900">
+                    {hasExternalCarrier(shipment)
+                      ? `Vận đơn đã ủy thác cho ${carrierParticipant?.tenant_code ?? "đối tác vận tải"}. Vui lòng chờ đối tác vận tải phân công tài xế rồi bấm Làm mới.`
+                      : "Vui lòng quay lại Bước 2 để phân công tài xế nội bộ trước khi cấp mã Pickup Code."}
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void detailQuery.refetch()}
+                disabled={detailQuery.isFetching}
+                className="h-9 rounded-xl border-amber-300 bg-white px-3.5 text-xs font-bold text-amber-900 hover:bg-amber-100/60"
+              >
+                <RefreshCw
+                  className={cn(
+                    "size-3.5",
+                    detailQuery.isFetching && "animate-spin",
+                  )}
+                />
+                <span>Làm mới trạng thái</span>
+              </Button>
+            </div>
+          )}
           {/* Dark Navy 3-Column Summary Banner */}
           <div className="grid grid-cols-1 gap-4 rounded-2xl bg-[#0F172A] p-5 text-white shadow-sm lg:grid-cols-3">
             <div className="space-y-1.5 border-b border-slate-800 pb-4 lg:border-r lg:border-b-0 lg:pr-4 lg:pb-0">
@@ -1584,12 +1899,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               </div>
               <div className="flex items-center gap-2 text-sm font-extrabold text-white">
                 <Truck className="size-4 text-blue-400" />
-                <span>
-                  {assignedDriverObj?.full_name ??
-                    (shipment.assigned_driver_id
-                      ? `Driver ID: ${shipment.assigned_driver_id.slice(0, 8)}...`
-                      : "Chưa phân công tài xế")}
-                </span>
+                <span>{assignedDriverName ?? "Chưa phân công tài xế"}</span>
               </div>
               <div className="text-xs text-slate-400">
                 {carrierParticipant?.legal_name} (
@@ -1724,7 +2034,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   <div className="text-xs font-medium text-slate-500">
                     Người thao tác:{" "}
                     <strong className="text-slate-900">
-                      {user?.full_name} ({user?.role})
+                      {user?.full_name}
                     </strong>
                   </div>
 
@@ -1980,9 +2290,6 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       {assignedDriverObj?.full_name ??
                         carrierParticipant?.legal_name}
                     </div>
-                    <div className="mt-0.5 text-[10px] text-slate-400">
-                      {carrierParticipant?.tenant_code}
-                    </div>
                   </div>
                 </div>
 
@@ -2057,9 +2364,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   {carrierParticipant?.legal_name} (
                   {carrierParticipant?.tenant_code})
                 </strong>
-                {assignedDriverObj
-                  ? ` · Tài xế: ${assignedDriverObj.full_name}`
-                  : ""}
+                {assignedDriverName ? ` · Tài xế: ${assignedDriverName}` : ""}
               </div>
             </div>
 
@@ -2209,18 +2514,18 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
 
                           <p className="text-xs leading-relaxed text-slate-600">
                             {evt.event_type === "shipment.created" &&
-                              `Khởi tạo vận đơn cho lô ${shipment.lot.lot_number} (${shipment.product.name}). Xuất từ ${shipment.origin.name} (GLN ${shipment.origin.gln}) đến ${shipment.destination.name} (GLN ${shipment.destination.gln}).`}
+                              `Khởi tạo vận đơn cho lô ${shipment.lot.lot_number} (${shipment.product.name}). Xuất từ ${shipment.origin.name} đến ${shipment.destination.name}.`}
                             {evt.event_type === "shipment.participant_added" &&
-                              `Điều phối và ủy thác vận chuyển cho đối tác ${carrierParticipant?.legal_name ?? ""} (${carrierParticipant?.tenant_code ?? ""}).`}
+                              `Điều phối và ủy thác vận chuyển cho đối tác ${carrierParticipant?.legal_name ?? ""}.`}
                             {evt.event_type === "shipment.driver_assigned" &&
-                              `Phân công tài xế phụ trách vận đơn (Driver ID: ${String(payload?.driver_user_id ?? shipment.assigned_driver_id ?? "—")}).`}
+                              `Phân công tài xế phụ trách vận đơn (${String(payload?.driver_name ?? assignedDriverName ?? "—")}).`}
                             {evt.event_type === "shipment.pickup_confirmed" &&
                               `Tài xế đã quét mã SSCC và xác thực thành công mã OTP Pickup Dock tại ${shipment.origin.name}.`}
                             {evt.event_type ===
                               "shipment.checkpoint_recorded" &&
                               `Trạm kiểm soát trung gian quét xác nhận SSCC tại GLN ${String(payload?.gln ?? "—")}.`}
                             {evt.event_type === "shipment.delivery_confirmed" &&
-                              `Đối tác nhận hàng (${consigneeParticipant?.legal_name ?? ""}) đã quét xác nhận SSCC tại kho đích ${shipment.destination.name} (GLN ${shipment.destination.gln}).`}
+                              `Đối tác nhận hàng (${consigneeParticipant?.legal_name ?? ""}) đã quét xác nhận SSCC tại kho đích ${shipment.destination.name}.`}
                             {evt.event_type === "shipment.cancelled" &&
                               `Vận đơn đã bị hủy. Lý do: ${String(payload?.reason ?? "—")}`}
                             {evt.event_type === "shipment.recalled" &&
@@ -2595,8 +2900,8 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 <p className="font-mono text-emerald-700">
                   {t("locationAcquired", {
                     lat: acquiredPosition.latitude,
-                    lon: acquiredPosition.longitude,
-                    acc: acquiredPosition.accuracy_meters,
+                    lng: acquiredPosition.longitude,
+                    accuracy: acquiredPosition.accuracy_meters,
                   })}
                 </p>
               )}
@@ -2680,9 +2985,8 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               <span>Thu Hồi Khẩn Cấp Lô Hàng ({shipment.lot.lot_number})</span>
             </SheetTitle>
             <SheetDescription>
-              Lệnh thu hồi khẩn cấp (`POST
-              /api/v1/lots/&#123;lot_id&#125;/recall`) sẽ chuyển trạng thái lô
-              hàng và toàn bộ các vận đơn liên quan sang RECALLED ngay lập tức.
+              Lệnh thu hồi khẩn cấp sẽ chuyển trạng thái lô hàng và toàn bộ các
+              vận đơn liên quan sang RECALLED ngay lập tức.
             </SheetDescription>
           </SheetHeader>
           <form onSubmit={handleRecallLot} className="space-y-4 px-4">
