@@ -302,6 +302,7 @@
       "assignDriver": "Gán tài xế",
       "assignDriverTitle": "Phân công tài xế vận chuyển",
       "selectDriver": "Chọn tài xế",
+      "selectDriverPlaceholder": "Chọn tài xế phụ trách...",
       "issuePickupCode": "Cấp mã lấy hàng",
       "pickupCodeTitle": "Mã xác nhận lấy hàng (1 lần)",
       "pickupCodeNotice": "Đọc mã 6 chữ số này cho tài xế tại cửa kho. Mã chỉ hiển thị một lần duy nhất và không được lưu lại.",
