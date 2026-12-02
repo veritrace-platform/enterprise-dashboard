@@ -1,3 +1,5 @@
-export default function Page() {
-  return null;
+import { AlertCenterView } from "@/features/alerts";
+
+export default function AlertsPage() {
+  return <AlertCenterView />;
 }

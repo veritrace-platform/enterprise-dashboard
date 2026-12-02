@@ -19,7 +19,9 @@ async function proxyToBackend(
 ) {
   const { path } = await context.params;
   const subPath = `/api/v1/${path.join("/")}`;
-  const isTelemetry = path[0] === "telemetry" || (path[0] === "public" && path[1] === "telemetry");
+  const isTelemetry =
+    path[0] === "telemetry" ||
+    (path[0] === "public" && path[1] === "telemetry");
 
   const primaryBase = (
     process.env.API_BASE_URL || "http://127.0.0.1:8000"

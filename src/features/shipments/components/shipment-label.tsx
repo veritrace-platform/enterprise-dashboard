@@ -1,13 +1,12 @@
 "use client";
 
 import bwipjs from "bwip-js";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Printer, QrCode } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { useSession } from "@/components/app-shell";
 import { ProblemBanner } from "@/components/problem-banner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { isApiError } from "@/lib/api/errors";
 import { formatGtin14 } from "@/lib/gs1/check-digit";
@@ -46,8 +45,9 @@ export function ShipmentLabelView({ shipmentId }: { shipmentId: string }) {
 
   if (detailQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-xl">
-        <div className="h-96 animate-pulse rounded-xl bg-neutral-100 dark:bg-neutral-900" />
+      <div className="mx-auto max-w-2xl space-y-4">
+        <div className="h-20 animate-pulse rounded-2xl bg-slate-100" />
+        <div className="h-96 animate-pulse rounded-2xl bg-slate-100" />
       </div>
     );
   }
@@ -57,10 +57,10 @@ export function ShipmentLabelView({ shipmentId }: { shipmentId: string }) {
       ? detailQuery.error.problem
       : null;
     return (
-      <div className="mx-auto max-w-xl space-y-4">
+      <div className="mx-auto max-w-2xl space-y-4">
         <Link
           href={`/shipments/${shipmentId}`}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900"
         >
           <ArrowLeft className="size-3.5" />
           {tDetail("backToList")}
@@ -71,112 +71,141 @@ export function ShipmentLabelView({ shipmentId }: { shipmentId: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
+    <section className="mx-auto max-w-2xl space-y-5 pb-10">
+      <header className="flex flex-wrap items-start justify-between gap-4 print:hidden">
         <div>
-          <Link
-            href={`/shipments/${shipment.id}`}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="size-3.5" />
-            {formatSscc(shipment.sscc)}
-          </Link>
-          <h1 className="mt-1 text-xl font-semibold">{t("title")}</h1>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+            <Link href="/shipments" className="hover:text-slate-700">
+              Vận chuyển &amp; Điều phối
+            </Link>
+            <span>›</span>
+            <Link
+              href={`/shipments/${shipment.id}`}
+              className="font-mono hover:text-slate-700"
+            >
+              {shipment.sscc}
+            </Link>
+            <span>›</span>
+            <span className="text-[#2563EB]">Nhãn GS1-128</span>
+          </div>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
+            {t("title")}
+          </h1>
         </div>
-        <Button onClick={() => window.print()}>
-          <Printer className="size-4" />
-          {t("print")}
-        </Button>
-      </div>
 
-      <Card className="border-2 border-black bg-white text-black shadow-sm print:border-black print:shadow-none">
-        <CardContent className="space-y-4 p-6">
-          <div className="grid grid-cols-2 gap-4 border-b-2 border-black pb-4 text-xs">
+        <div className="flex items-center gap-2">
+          <Button
+            asChild
+            variant="outline"
+            className="h-9 rounded-xl border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700"
+          >
+            <Link href={`/shipments/${shipment.id}`}>
+              <ArrowLeft className="size-3.5" />
+              <span>Quay lại vận đơn</span>
+            </Link>
+          </Button>
+          <Button
+            onClick={() => window.print()}
+            className="h-9 rounded-xl bg-[#0F172A] px-4 text-xs font-bold text-white hover:bg-[#1E293B]"
+          >
+            <Printer className="size-4" />
+            <span>{t("print")}</span>
+          </Button>
+        </div>
+      </header>
+
+      <div className="rounded-2xl border-2 border-slate-900 bg-white p-6 text-slate-950 shadow-xs print:rounded-none print:border print:shadow-none">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4 border-b border-slate-900 pb-3 text-xs">
             <div>
-              <div className="font-bold uppercase tracking-wider text-neutral-600">
+              <p className="font-bold tracking-wider text-slate-500 uppercase">
                 {t("from")}
-              </div>
-              <div className="mt-0.5 text-sm font-bold">
+              </p>
+              <p className="mt-0.5 text-sm font-extrabold">
                 {shipment.origin.name}
-              </div>
-              <div className="font-mono">
-                GLN {formatGln(shipment.origin.gln)}
-              </div>
+              </p>
+              <p className="font-mono text-[11px] font-semibold text-slate-600">
+                GLN: {formatGln(shipment.origin.gln)}
+              </p>
             </div>
             <div>
-              <div className="font-bold uppercase tracking-wider text-neutral-600">
+              <p className="font-bold tracking-wider text-slate-500 uppercase">
                 {t("to")}
-              </div>
-              <div className="mt-0.5 text-sm font-bold">
+              </p>
+              <p className="mt-0.5 text-sm font-extrabold">
                 {shipment.destination.name}
-              </div>
-              <div className="font-mono">
-                GLN {formatGln(shipment.destination.gln)}
-              </div>
+              </p>
+              <p className="font-mono text-[11px] font-semibold text-slate-600">
+                GLN: {formatGln(shipment.destination.gln)}
+              </p>
             </div>
           </div>
 
-          <div className="space-y-2 border-b-2 border-black pb-4 text-xs">
-            <div>
-              <span className="font-bold uppercase text-neutral-600">
-                {t("product")}:{" "}
-              </span>
-              <span className="text-base font-bold">
-                {shipment.product.name}
+          <div className="space-y-2 border-b border-slate-900 pb-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="font-bold tracking-wider text-slate-500 uppercase">
+                  {t("product")}
+                </p>
+                <p className="mt-0.5 text-base font-extrabold">
+                  {shipment.product.name}
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700 print:hidden">
+                <QrCode className="size-3.5 text-[#2563EB]" />
+                GS1-128 A6
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 font-mono">
+            <div className="grid grid-cols-2 gap-3 pt-1">
               <div>
-                <span className="font-sans font-bold text-neutral-600">
-                  {t("gtin")}:{" "}
-                </span>
-                {formatGtin14(shipment.product.gtin)}
-              </div>
-              <div>
-                <span className="font-sans font-bold text-neutral-600">
-                  {t("lot")}:{" "}
-                </span>
-                {shipment.lot.lot_number}
+                <p className="font-bold text-slate-500 uppercase">
+                  {t("gtin")}
+                </p>
+                <p className="font-mono font-bold">
+                  {formatGtin14(shipment.product.gtin)}
+                </p>
               </div>
               <div>
-                <span className="font-sans font-bold text-neutral-600">
-                  {t("expiration")}:{" "}
-                </span>
-                {shipment.lot.expiration_date}
+                <p className="font-bold text-slate-500 uppercase">{t("lot")}</p>
+                <p className="font-mono font-bold">{shipment.lot.lot_number}</p>
               </div>
               <div>
-                <span className="font-sans font-bold text-neutral-600">
-                  {t("quantity")}:{" "}
-                </span>
-                {formatQuantity(shipment.quantity, locale)}
+                <p className="font-bold text-slate-500 uppercase">
+                  {t("expiration")}
+                </p>
+                <p className="font-mono font-bold">
+                  {shipment.lot.expiration_date}
+                </p>
               </div>
-              <div className="col-span-2">
-                <span className="font-sans font-bold text-neutral-600">
-                  {t("tempRange")}:{" "}
-                </span>
-                {formatTemperature(shipment.product.min_temp_celsius)} …{" "}
-                {formatTemperature(shipment.product.max_temp_celsius)}
+              <div>
+                <p className="font-bold text-slate-500 uppercase">
+                  {t("quantity")}
+                </p>
+                <p className="font-mono font-bold">
+                  {formatQuantity(shipment.quantity, locale)}
+                </p>
               </div>
+            </div>
+            <div className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-center font-mono text-xs font-extrabold">
+              {t("tempRange")}:{" "}
+              {formatTemperature(shipment.product.min_temp_celsius)} –{" "}
+              {formatTemperature(shipment.product.max_temp_celsius)}
             </div>
           </div>
 
-          <div className="space-y-3 pt-1 text-center">
-            <div className="text-xs font-bold uppercase tracking-wider text-neutral-600">
+          <div className="space-y-2 pt-1 text-center">
+            <p className="text-[11px] font-bold tracking-widest text-slate-600 uppercase">
               {t("ssccAi")}
-            </div>
-            <div className="font-mono text-lg font-bold tracking-widest">
+            </p>
+            <p className="font-mono text-lg font-extrabold tracking-wider">
               (00) {formatSscc(shipment.sscc)}
-            </div>
+            </p>
             <div className="flex justify-center overflow-x-auto py-2">
-              <canvas
-                ref={canvasRef}
-                aria-label={`GS1-128 SSCC ${shipment.sscc}`}
-                className="max-w-full"
-              />
+              <canvas ref={canvasRef} className="max-w-full" />
             </div>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </div>
+    </section>
   );
 }

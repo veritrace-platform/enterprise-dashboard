@@ -269,4 +269,3 @@ export function AuthShell({ activeTab, children }: AuthShellProps) {
     </main>
   );
 }
-

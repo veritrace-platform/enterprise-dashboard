@@ -5,4 +5,3 @@ export { ShipmentLabelView } from "./components/shipment-label";
 export { ShipmentListView } from "./components/shipment-list";
 export * from "./queries/queries";
 export * from "./types";
-

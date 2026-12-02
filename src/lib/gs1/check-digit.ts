@@ -107,4 +107,3 @@ export function formatGtin14(gtin: string): string {
   }
   return `${gtin.slice(0, 1)} ${gtin.slice(1, 8)} ${gtin.slice(8, 13)} ${gtin.slice(13)}`;
 }
-

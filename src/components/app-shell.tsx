@@ -236,8 +236,7 @@ function SidebarNavigation({
                 href={stepHref("4")}
                 className={cn(
                   "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
-                  isOnShipmentDetail &&
-                    (currentStep === "4" || !currentStep)
+                  isOnShipmentDetail && (currentStep === "4" || !currentStep)
                     ? "bg-[#0F172A] font-bold text-white shadow-xs"
                     : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                 )}

@@ -405,7 +405,8 @@ export function CreateShipmentForm() {
                 htmlFor={lotSelectId}
                 className="text-xs font-bold text-slate-700"
               >
-                Chọn Lô Hàng Xuất (Lot ID) <span className="text-rose-600">*</span>
+                Chọn Lô Hàng Xuất (Lot ID){" "}
+                <span className="text-rose-600">*</span>
               </label>
               <Select
                 value={effectiveBalanceKey}

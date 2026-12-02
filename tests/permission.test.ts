@@ -232,4 +232,3 @@ describe("access control policy matrix", () => {
     expect(canRecallLot(holderAdmin, activeLot).allowed).toBe(false);
   });
 });
-

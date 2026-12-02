@@ -347,4 +347,3 @@ export function HeroArrowLeftIcon(props: HeroIconProps) {
     </svg>
   );
 }
-

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ApiProblem } from "@/lib/api/errors";
+import { cn } from "@/lib/utils";
 
 const KNOWN_ERROR_CODES = new Set([
   "VALIDATION_FAILED",
@@ -83,17 +84,27 @@ export function ProblemBanner({
   return (
     <div
       role="alert"
-      className={`rounded-lg border border-red-200 bg-red-50 p-3.5 text-sm text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200 ${className ?? ""}`}
+      className={cn(
+        "rounded-2xl border border-rose-200/90 bg-rose-50/80 p-4 text-xs text-rose-950 shadow-xs",
+        className,
+      )}
     >
-      <div className="flex items-start gap-2.5">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-400" />
-        <div className="flex-1 space-y-1.5">
-          <p className="font-medium">{message}</p>
+      <div className="flex items-start gap-3">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600">
+          <AlertCircle className="size-4" />
+        </span>
+        <div className="flex-1 space-y-1.5 pt-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-700">
+              {problem.code}
+            </span>
+            <p className="text-xs font-bold text-rose-900">{message}</p>
+          </div>
           {showTraceId && problem.trace_id && (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-red-700 dark:text-red-300">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-rose-700">
               <span>
                 {tApp("traceId")}:{" "}
-                <code className="rounded bg-red-100 px-1.5 py-0.5 font-mono dark:bg-red-900/60">
+                <code className="rounded bg-white/80 px-1.5 py-0.5 font-mono font-bold">
                   {problem.trace_id}
                 </code>
               </span>
@@ -102,6 +113,7 @@ export function ProblemBanner({
                 variant="outline"
                 size="sm"
                 onClick={copyTraceId}
+                className="h-7 rounded-lg border-rose-200 bg-white px-2.5 text-[11px] font-bold text-rose-800 hover:bg-rose-50"
               >
                 {copied ? (
                   <>

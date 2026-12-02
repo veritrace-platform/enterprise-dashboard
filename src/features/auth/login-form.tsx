@@ -133,11 +133,7 @@ export function LoginForm() {
               className="block text-[13.5px] font-bold text-slate-800"
             >
               {tAuth("email")}{" "}
-              <abbr
-                title="required"
-                aria-hidden="true"
-                className="text-rose-500 no-underline"
-              >
+              <abbr title="required" className="text-rose-500 no-underline">
                 *
               </abbr>
             </label>
@@ -192,22 +188,17 @@ export function LoginForm() {
                 className="block text-[13.5px] font-bold text-slate-800"
               >
                 {tAuth("password")}{" "}
-                <abbr
-                  title="required"
-                  aria-hidden="true"
-                  className="text-rose-500 no-underline"
-                >
+                <abbr title="required" className="text-rose-500 no-underline">
                   *
                 </abbr>
               </label>
 
-              <a
-                href="#forgot-password"
-                onClick={(e) => e.preventDefault()}
+              <button
+                type="button"
                 className="text-[12.5px] font-bold text-[#2563EB] hover:underline"
               >
                 {tAuth("forgotPassword")}
-              </a>
+              </button>
             </div>
 
             <div className="relative flex items-center">
@@ -295,9 +286,7 @@ export function LoginForm() {
           className="inline-flex h-13 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-[#0B1324] px-6 text-[14.5px] font-bold text-white shadow-sm transition hover:bg-[#15223E] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <HeroLockClosedIcon className="size-4.5" />
-          <span>
-            {isSubmitting ? tAuth("signingIn") : tAuth("signInCta")}
-          </span>
+          <span>{isSubmitting ? tAuth("signingIn") : tAuth("signInCta")}</span>
         </button>
       </form>
     </AuthShell>

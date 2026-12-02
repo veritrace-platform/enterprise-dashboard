@@ -30,4 +30,3 @@ export function formatTemperature(celsius: number): string {
 export function formatQuantity(quantity: number, locale: string): string {
   return new Intl.NumberFormat(locale).format(quantity);
 }
-

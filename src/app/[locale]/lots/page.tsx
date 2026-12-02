@@ -1,3 +1,5 @@
-export default function Page() {
-  return null;
+import { LotListView } from "@/features/lots";
+
+export default function LotsPage() {
+  return <LotListView />;
 }

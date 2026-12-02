@@ -1,3 +1,5 @@
-export default function Page() {
-  return null;
+import { InventoryListView } from "@/features/inventory";
+
+export default function InventoryPage() {
+  return <InventoryListView />;
 }

@@ -60,6 +60,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TemperatureChart } from "@/features/cold-chain";
 import { Link, useRouter } from "@/i18n/navigation";
 import { type ApiProblem, isApiError } from "@/lib/api/errors";
 import {
@@ -132,9 +133,9 @@ function computeHaversineKm(
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(toRad(lat1)) *
-    Math.cos(toRad(lat2)) *
-    Math.sin(dLon / 2) *
-    Math.sin(dLon / 2);
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return Number((R * c).toFixed(1));
 }
@@ -234,9 +235,9 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
     : { allowed: false };
   const recallPerm = shipment
     ? canRecallLot(user, {
-      owner_tenant_id: shipment.owner_tenant_id,
-      status: shipment.status === "RECALLED" ? "RECALLED" : "ACTIVE",
-    })
+        owner_tenant_id: shipment.owner_tenant_id,
+        status: shipment.status === "RECALLED" ? "RECALLED" : "ACTIVE",
+      })
     : { allowed: false };
 
   const driversQuery = useActiveDriversQuery(assignDriverPerm.allowed);
@@ -568,12 +569,12 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
   }
 
   const baseReadings = (readingsQuery.data?.items ?? []) as Array<
-    Reading & { avg_temperature_celsius?: number; bucket_start?: string }
+    Reading & { avg_temperature_celsius?: number; bucket?: string }
   >;
 
   const combinedReadings = useMemo(() => {
     const mappedBase = baseReadings.map((r) => ({
-      recorded_at: r.recorded_at ?? r.bucket_start ?? new Date().toISOString(),
+      recorded_at: r.recorded_at ?? r.bucket ?? new Date().toISOString(),
       temperature_celsius:
         typeof r.temperature_celsius === "number"
           ? r.temperature_celsius
@@ -957,10 +958,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   <span className="size-1.5 rounded-full bg-[#2563EB]" />
                   <span>
                     {shipment.status === "CREATED" &&
-                      !shipment.assigned_driver_id
+                    !shipment.assigned_driver_id
                       ? "CREATED (KHỞI TẠO, CHỜ ĐIỀU PHỐI)"
                       : shipment.status === "CREATED" &&
-                        shipment.assigned_driver_id
+                          shipment.assigned_driver_id
                         ? "ASSIGNED (ĐÃ GÁN TÀI XẾ)"
                         : `${shipment.status} (${tStatus(shipment.status)})`}
                   </span>
@@ -1273,10 +1274,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] font-mono text-xs font-bold text-white">
                         {selectedDriverObj
                           ? selectedDriverObj.full_name
-                            .split(" ")
-                            .slice(-2)
-                            .map((w) => w[0]?.toUpperCase() ?? "")
-                            .join("")
+                              .split(" ")
+                              .slice(-2)
+                              .map((w) => w[0]?.toUpperCase() ?? "")
+                              .join("")
                           : "DR"}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -1380,10 +1381,11 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   const joinEvent =
                     p.role === "CARRIER"
                       ? events.find(
-                        (e) => e.event_type === "shipment.participant_added",
-                      )
+                          (e) => e.event_type === "shipment.participant_added",
+                        )
                       : events[0];
-                  const joinedAt = joinEvent?.occurred_at ?? shipment.created_at;
+                  const joinedAt =
+                    joinEvent?.occurred_at ?? shipment.created_at;
 
                   return (
                     <TableRow
@@ -1808,7 +1810,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                     </div>
                     <div className="mt-1 font-mono text-[11px] font-bold text-slate-800">
                       {pickupPosition?.latitude !== undefined &&
-                        pickupPosition?.longitude !== undefined
+                      pickupPosition?.longitude !== undefined
                         ? `${pickupPosition.latitude}, ${pickupPosition.longitude}`
                         : `${shipment.origin.latitude}, ${shipment.origin.longitude}`}
                     </div>
@@ -1839,8 +1841,8 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   )}
                   {!shipment.picked_up_at && (
                     <div className="text-amber-300">
-                      [WAITING] Driver PWA confirmation at {shipment.origin.name}{" "}
-                      (GLN {shipment.origin.gln})...
+                      [WAITING] Driver PWA confirmation at{" "}
+                      {shipment.origin.name} (GLN {shipment.origin.gln})...
                     </div>
                   )}
                 </div>
@@ -2166,10 +2168,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   const payload = evt.data as Record<string, unknown>;
                   const pos = payload?.position as
                     | {
-                      latitude?: number;
-                      longitude?: number;
-                      accuracy_meters?: number;
-                    }
+                        latitude?: number;
+                        longitude?: number;
+                        accuracy_meters?: number;
+                      }
                     | undefined;
 
                   return (
@@ -2200,9 +2202,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                               {getEventDisplayTitle(evt.event_type)}
                             </h3>
                             <span className="font-mono text-[11px] font-semibold text-slate-400">
-                              {evt.occurred_at
-                                .replace("T", " ")
-                                .slice(0, 19)}{" "}
+                              {evt.occurred_at.replace("T", " ").slice(0, 19)}{" "}
                               UTC
                             </span>
                           </div>
@@ -2277,44 +2277,44 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 {/* Pending Step at Destination when not yet DELIVERED / CANCELLED / RECALLED */}
                 {(shipment.status === "CREATED" ||
                   shipment.status === "IN_TRANSIT") && (
-                    <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-5">
-                      <div className="flex items-start gap-3.5">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 font-mono text-xs font-bold text-slate-500">
-                          {String(events.length + 1).padStart(2, "0")}
-                        </span>
-                        <div className="min-w-0 flex-1 space-y-2">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="text-sm font-bold text-slate-600">
-                              Đối tác nhận được Đơn hàng
-                            </h3>
-                            <span className="text-[11px] font-semibold text-slate-400">
-                              Đang chờ sự kiện tại đích
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-500">
-                            Chờ Thủ kho {shipment.destination.name} (GLN{" "}
-                            {shipment.destination.gln}) tiếp nhận, quét mã vạch
-                            SSCC, kiểm định điều kiện cảm biến và xác nhận đóng
-                            phiên vận đơn.
-                          </p>
-
-                          {confirmDeliveryPerm.allowed && (
-                            <div className="pt-1">
-                              <Button
-                                type="button"
-                                size="sm"
-                                onClick={() => openDialog("delivery")}
-                                className="h-9 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700"
-                              >
-                                <PackageCheck className="size-4" />
-                                <span>Xác nhận Giao hàng (Confirm Delivery)</span>
-                              </Button>
-                            </div>
-                          )}
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-5">
+                    <div className="flex items-start gap-3.5">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 font-mono text-xs font-bold text-slate-500">
+                        {String(events.length + 1).padStart(2, "0")}
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="text-sm font-bold text-slate-600">
+                            Đối tác nhận được Đơn hàng
+                          </h3>
+                          <span className="text-[11px] font-semibold text-slate-400">
+                            Đang chờ sự kiện tại đích
+                          </span>
                         </div>
+                        <p className="text-xs text-slate-500">
+                          Chờ Thủ kho {shipment.destination.name} (GLN{" "}
+                          {shipment.destination.gln}) tiếp nhận, quét mã vạch
+                          SSCC, kiểm định điều kiện cảm biến và xác nhận đóng
+                          phiên vận đơn.
+                        </p>
+
+                        {confirmDeliveryPerm.allowed && (
+                          <div className="pt-1">
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => openDialog("delivery")}
+                              className="h-9 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700"
+                            >
+                              <PackageCheck className="size-4" />
+                              <span>Xác nhận Giao hàng (Confirm Delivery)</span>
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     </div>
-                  )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -2499,92 +2499,21 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                     </div>
                   </div>
 
-                  {/* SVG Temperature Line Chart */}
+                  {/* ECharts Temperature Line Chart */}
                   {combinedReadings.length === 0 ? (
                     <div className="my-4 rounded-xl border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">
                       Chưa có bản ghi cảm biến nhiệt độ cho SSCC này.
                     </div>
                   ) : (
-                    <>
-                      <div className="my-3 h-24 w-full">
-                        <svg
-                          viewBox="0 0 320 80"
-                          className="size-full overflow-visible"
-                          aria-label="Cold chain temperature chart"
-                        >
-                          <line
-                            x1="0"
-                            y1="15"
-                            x2="320"
-                            y2="15"
-                            stroke="#CBD5E1"
-                            strokeDasharray="3 3"
-                            strokeWidth="1"
-                          />
-                          <line
-                            x1="0"
-                            y1="65"
-                            x2="320"
-                            y2="65"
-                            stroke="#CBD5E1"
-                            strokeDasharray="3 3"
-                            strokeWidth="1"
-                          />
-                          {(() => {
-                            const slice = combinedReadings.slice(-8);
-                            const span = Math.max(1, maxTemp - minTemp);
-                            const points = slice.map((r, idx) => {
-                              const x =
-                                slice.length === 1
-                                  ? 160
-                                  : (idx / (slice.length - 1)) * 300 + 10;
-                              const ratio =
-                                (r.temperature_celsius - minTemp) / span;
-                              const y = Math.max(
-                                8,
-                                Math.min(72, 65 - ratio * 50),
-                              );
-                              return { x, y, temp: r.temperature_celsius };
-                            });
-                            const pathD = points
-                              .map(
-                                (p, idx) =>
-                                  `${idx === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`,
-                              )
-                              .join(" ");
-                            return (
-                              <>
-                                <path
-                                  d={pathD}
-                                  fill="none"
-                                  stroke="#2563EB"
-                                  strokeWidth="2.5"
-                                />
-                                {points.map((p, idx) => (
-                                  <circle
-                                    // biome-ignore lint/suspicious/noArrayIndexKey: Chart coordinate points
-                                    key={idx}
-                                    cx={p.x}
-                                    cy={p.y}
-                                    r="3.5"
-                                    fill="#2563EB"
-                                  />
-                                ))}
-                              </>
-                            );
-                          })()}
-                        </svg>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-semibold text-slate-500">
-                        {combinedReadings.slice(-4).map((r) => (
-                          <span key={r.recorded_at}>
-                            {r.recorded_at.slice(11, 16)} (
-                            {r.temperature_celsius.toFixed(1)}°C)
-                          </span>
-                        ))}
-                      </div>
-                    </>
+                    <div className="my-3">
+                      <TemperatureChart
+                        readings={combinedReadings}
+                        minTemp={minTemp}
+                        maxTemp={maxTemp}
+                        incidents={incidents}
+                        height={180}
+                      />
+                    </div>
                   )}
                 </div>
 
@@ -2751,9 +2680,9 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               <span>Thu Hồi Khẩn Cấp Lô Hàng ({shipment.lot.lot_number})</span>
             </SheetTitle>
             <SheetDescription>
-              Lệnh thu hồi khẩn cấp (`POST /api/v1/lots/&#123;lot_id&#125;/recall`)
-              sẽ chuyển trạng thái lô hàng và toàn bộ các vận đơn liên quan sang
-              RECALLED ngay lập tức.
+              Lệnh thu hồi khẩn cấp (`POST
+              /api/v1/lots/&#123;lot_id&#125;/recall`) sẽ chuyển trạng thái lô
+              hàng và toàn bộ các vận đơn liên quan sang RECALLED ngay lập tức.
             </SheetDescription>
           </SheetHeader>
           <form onSubmit={handleRecallLot} className="space-y-4 px-4">

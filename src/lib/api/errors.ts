@@ -68,3 +68,17 @@ export async function unwrap<T>({
 
   throw new ApiError(response, parseProblem(error, response));
 }
+
+export async function unwrapVoid({
+  error,
+  response,
+}: {
+  error?: unknown;
+  response: Response;
+}): Promise<void> {
+  if (response.ok) {
+    return;
+  }
+
+  throw new ApiError(response, parseProblem(error, response));
+}

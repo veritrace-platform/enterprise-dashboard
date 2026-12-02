@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
+import { LocationMapPicker } from "@/components/map/location-map-picker";
 import { ProblemBanner } from "@/components/problem-banner";
 import { Link, useRouter } from "@/i18n/navigation";
 import { apiClient } from "@/lib/api/client";
@@ -275,6 +276,7 @@ export function RegisterForm() {
         name: hqName.trim(),
         address: hqAddress.trim(),
         city: hqCity.trim(),
+        country_code: "VN",
         latitude: Number(Number(hqLatitude.trim()).toFixed(6)),
         longitude: Number(Number(hqLongitude.trim()).toFixed(6)),
         geo_fence_radius_meters: Number(hqRadius.trim()),
@@ -330,9 +332,7 @@ export function RegisterForm() {
       }).catch(() => null);
 
       if (loginResponse?.ok) {
-        const loginBody: unknown = await loginResponse
-          .json()
-          .catch(() => null);
+        const loginBody: unknown = await loginResponse.json().catch(() => null);
         const sessionResult = accessSessionSchema.safeParse(loginBody);
         if (sessionResult.success) {
           setAccessSession(sessionResult.data);
@@ -429,11 +429,7 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("tenantCode")}{" "}
-                  <abbr
-                    title="required"
-                    aria-hidden="true"
-                    className="text-rose-500 no-underline"
-                  >
+                  <abbr title="required" className="text-rose-500 no-underline">
                     *
                   </abbr>
                 </label>
@@ -454,7 +450,10 @@ export function RegisterForm() {
                   required
                 />
                 {fieldErrors["tenant.code"] && (
-                  <p role="alert" className="text-xs font-semibold text-rose-600">
+                  <p
+                    role="alert"
+                    className="text-xs font-semibold text-rose-600"
+                  >
                     {fieldErrors["tenant.code"]}
                   </p>
                 )}
@@ -467,11 +466,7 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("taxCode")}{" "}
-                  <abbr
-                    title="required"
-                    aria-hidden="true"
-                    className="text-rose-500 no-underline"
-                  >
+                  <abbr title="required" className="text-rose-500 no-underline">
                     *
                   </abbr>
                 </label>
@@ -488,11 +483,16 @@ export function RegisterForm() {
                   }}
                   aria-required="true"
                   aria-invalid={Boolean(fieldErrors["tenant.tax_code"])}
-                  className={inputClass(Boolean(fieldErrors["tenant.tax_code"]))}
+                  className={inputClass(
+                    Boolean(fieldErrors["tenant.tax_code"]),
+                  )}
                   required
                 />
                 {fieldErrors["tenant.tax_code"] && (
-                  <p role="alert" className="text-xs font-semibold text-rose-600">
+                  <p
+                    role="alert"
+                    className="text-xs font-semibold text-rose-600"
+                  >
                     {fieldErrors["tenant.tax_code"]}
                   </p>
                 )}
@@ -506,11 +506,7 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("legalName")}{" "}
-                <abbr
-                  title="required"
-                  aria-hidden="true"
-                  className="text-rose-500 no-underline"
-                >
+                <abbr title="required" className="text-rose-500 no-underline">
                   *
                 </abbr>
               </label>
@@ -545,11 +541,7 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("gcp")}{" "}
-                <abbr
-                  title="required"
-                  aria-hidden="true"
-                  className="text-rose-500 no-underline"
-                >
+                <abbr title="required" className="text-rose-500 no-underline">
                   *
                 </abbr>
               </label>
@@ -645,11 +637,7 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("hqName")}{" "}
-                <abbr
-                  title="required"
-                  aria-hidden="true"
-                  className="text-rose-500 no-underline"
-                >
+                <abbr title="required" className="text-rose-500 no-underline">
                   *
                 </abbr>
               </label>
@@ -665,7 +653,9 @@ export function RegisterForm() {
                 }}
                 aria-required="true"
                 aria-invalid={Boolean(fieldErrors["headquarters.name"])}
-                className={inputClass(Boolean(fieldErrors["headquarters.name"]))}
+                className={inputClass(
+                  Boolean(fieldErrors["headquarters.name"]),
+                )}
                 required
               />
               {fieldErrors["headquarters.name"] && (
@@ -683,11 +673,7 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("hqGln")}{" "}
-                  <abbr
-                    title="required"
-                    aria-hidden="true"
-                    className="text-rose-500 no-underline"
-                  >
+                  <abbr title="required" className="text-rose-500 no-underline">
                     *
                   </abbr>
                 </label>
@@ -716,7 +702,10 @@ export function RegisterForm() {
                   </span>
                 </div>
                 {fieldErrors["headquarters.gln"] && (
-                  <p role="alert" className="text-xs font-semibold text-rose-600">
+                  <p
+                    role="alert"
+                    className="text-xs font-semibold text-rose-600"
+                  >
                     {fieldErrors["headquarters.gln"]}
                   </p>
                 )}
@@ -728,11 +717,7 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("hqCity")}{" "}
-                  <abbr
-                    title="required"
-                    aria-hidden="true"
-                    className="text-rose-500 no-underline"
-                  >
+                  <abbr title="required" className="text-rose-500 no-underline">
                     *
                   </abbr>
                 </label>
@@ -754,7 +739,10 @@ export function RegisterForm() {
                   required
                 />
                 {fieldErrors["headquarters.city"] && (
-                  <p role="alert" className="text-xs font-semibold text-rose-600">
+                  <p
+                    role="alert"
+                    className="text-xs font-semibold text-rose-600"
+                  >
                     {fieldErrors["headquarters.city"]}
                   </p>
                 )}
@@ -768,11 +756,7 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("hqAddress")}{" "}
-                <abbr
-                  title="required"
-                  aria-hidden="true"
-                  className="text-rose-500 no-underline"
-                >
+                <abbr title="required" className="text-rose-500 no-underline">
                   *
                 </abbr>
               </label>
@@ -808,11 +792,7 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("hqLatitude")}{" "}
-                  <abbr
-                    title="required"
-                    aria-hidden="true"
-                    className="text-rose-500 no-underline"
-                  >
+                  <abbr title="required" className="text-rose-500 no-underline">
                     *
                   </abbr>
                 </label>
@@ -835,7 +815,10 @@ export function RegisterForm() {
                   required
                 />
                 {fieldErrors["headquarters.latitude"] && (
-                  <p role="alert" className="text-xs font-semibold text-rose-600">
+                  <p
+                    role="alert"
+                    className="text-xs font-semibold text-rose-600"
+                  >
                     {fieldErrors["headquarters.latitude"]}
                   </p>
                 )}
@@ -847,11 +830,7 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("hqLongitude")}{" "}
-                  <abbr
-                    title="required"
-                    aria-hidden="true"
-                    className="text-rose-500 no-underline"
-                  >
+                  <abbr title="required" className="text-rose-500 no-underline">
                     *
                   </abbr>
                 </label>
@@ -874,7 +853,10 @@ export function RegisterForm() {
                   required
                 />
                 {fieldErrors["headquarters.longitude"] && (
-                  <p role="alert" className="text-xs font-semibold text-rose-600">
+                  <p
+                    role="alert"
+                    className="text-xs font-semibold text-rose-600"
+                  >
                     {fieldErrors["headquarters.longitude"]}
                   </p>
                 )}
@@ -888,11 +870,7 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("hqRadius")}{" "}
-                <abbr
-                  title="required"
-                  aria-hidden="true"
-                  className="text-rose-500 no-underline"
-                >
+                <abbr title="required" className="text-rose-500 no-underline">
                   *
                 </abbr>
               </label>
@@ -939,6 +917,36 @@ export function RegisterForm() {
                 </p>
               )}
             </div>
+
+            <div className="space-y-1.5">
+              <p className="text-[12.5px] font-bold text-slate-800">
+                {tReg("hqMapTitle")}
+              </p>
+              <LocationMapPicker
+                latitude={
+                  hqLatitude.trim() !== "" && !Number.isNaN(Number(hqLatitude))
+                    ? Number(hqLatitude)
+                    : null
+                }
+                longitude={
+                  hqLongitude.trim() !== "" &&
+                  !Number.isNaN(Number(hqLongitude))
+                    ? Number(hqLongitude)
+                    : null
+                }
+                radiusMeters={Number(hqRadius) > 0 ? Number(hqRadius) : 200}
+                onChange={({ latitude, longitude }) => {
+                  setHqLatitude(latitude.toFixed(6));
+                  setHqLongitude(longitude.toFixed(6));
+                  clearFieldError("headquarters.latitude");
+                  clearFieldError("headquarters.longitude");
+                }}
+                className="h-56 w-full overflow-hidden rounded-xl border border-[#E2EAF4]"
+              />
+              <p className="text-[11px] font-medium text-slate-400">
+                {tReg("hqMapHint")}
+              </p>
+            </div>
           </fieldset>
 
           {/* Section 03: Administrator Account */}
@@ -973,11 +981,7 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("adminFullName")}{" "}
-                  <abbr
-                    title="required"
-                    aria-hidden="true"
-                    className="text-rose-500 no-underline"
-                  >
+                  <abbr title="required" className="text-rose-500 no-underline">
                     *
                   </abbr>
                 </label>
@@ -994,11 +998,16 @@ export function RegisterForm() {
                   }}
                   aria-required="true"
                   aria-invalid={Boolean(fieldErrors["admin.full_name"])}
-                  className={inputClass(Boolean(fieldErrors["admin.full_name"]))}
+                  className={inputClass(
+                    Boolean(fieldErrors["admin.full_name"]),
+                  )}
                   required
                 />
                 {fieldErrors["admin.full_name"] && (
-                  <p role="alert" className="text-xs font-semibold text-rose-600">
+                  <p
+                    role="alert"
+                    className="text-xs font-semibold text-rose-600"
+                  >
                     {fieldErrors["admin.full_name"]}
                   </p>
                 )}
@@ -1011,11 +1020,7 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("adminPhone")}{" "}
-                  <abbr
-                    title="required"
-                    aria-hidden="true"
-                    className="text-rose-500 no-underline"
-                  >
+                  <abbr title="required" className="text-rose-500 no-underline">
                     *
                   </abbr>
                 </label>
@@ -1036,7 +1041,10 @@ export function RegisterForm() {
                   required
                 />
                 {fieldErrors["admin.phone"] && (
-                  <p role="alert" className="text-xs font-semibold text-rose-600">
+                  <p
+                    role="alert"
+                    className="text-xs font-semibold text-rose-600"
+                  >
                     {fieldErrors["admin.phone"]}
                   </p>
                 )}
@@ -1050,11 +1058,7 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("adminEmail")}{" "}
-                <abbr
-                  title="required"
-                  aria-hidden="true"
-                  className="text-rose-500 no-underline"
-                >
+                <abbr title="required" className="text-rose-500 no-underline">
                   *
                 </abbr>
               </label>
@@ -1088,11 +1092,7 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("adminPassword")}{" "}
-                <abbr
-                  title="required"
-                  aria-hidden="true"
-                  className="text-rose-500 no-underline"
-                >
+                <abbr title="required" className="text-rose-500 no-underline">
                   *
                 </abbr>
               </label>
@@ -1162,9 +1162,7 @@ export function RegisterForm() {
             >
               <HeroBuildingOffice2Icon className="size-4.5" />
               <span>
-                {isSubmitting
-                  ? tAuth("registering")
-                  : tAuth("registerTenant")}
+                {isSubmitting ? tAuth("registering") : tAuth("registerTenant")}
               </span>
             </button>
 
@@ -1183,4 +1181,3 @@ export function RegisterForm() {
     </AuthShell>
   );
 }
-

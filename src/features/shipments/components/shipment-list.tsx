@@ -36,10 +36,7 @@ import { canCreateShipment } from "@/lib/auth/permission";
 import { formatSscc } from "@/lib/gs1/sscc";
 import { cn } from "@/lib/utils";
 import { formatQuantity } from "@/utils/format";
-import {
-  useShipmentSummaryQuery,
-  useShipmentsQuery,
-} from "../queries/queries";
+import { useShipmentSummaryQuery, useShipmentsQuery } from "../queries/queries";
 import type { ParticipantRole, Shipment, ShipmentStatus } from "../types";
 
 type UiStatusTab =
@@ -58,7 +55,9 @@ const PARTY_OPTIONS: readonly ParticipantRole[] = [
   "INSPECTOR",
 ];
 
-function formatShipmentShortCode(shipment: Pick<Shipment, "sscc" | "created_at">) {
+function formatShipmentShortCode(
+  shipment: Pick<Shipment, "sscc" | "created_at">,
+) {
   const year = new Date(shipment.created_at).getUTCFullYear() || 2026;
   return `SHP-${year}-${shipment.sscc.slice(-4)}`;
 }

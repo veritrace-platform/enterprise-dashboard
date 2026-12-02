@@ -1,3 +1,5 @@
-export default function Page() {
-  return null;
+import { CreateLotFormView } from "@/features/lots";
+
+export default function NewLotPage() {
+  return <CreateLotFormView />;
 }
