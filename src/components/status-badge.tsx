@@ -2,11 +2,19 @@ import type { LotStatus, ShipmentStatus, User } from "@/lib/auth/permission";
 import { cn } from "@/lib/utils";
 
 const SHIPMENT_STATUS_STYLES: Record<ShipmentStatus, string> = {
-  CREATED: "bg-blue-50 text-[#2563EB] border-blue-200/80",
-  IN_TRANSIT: "bg-sky-50 text-sky-700 border-sky-200/80",
-  DELIVERED: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
-  CANCELLED: "bg-neutral-100 text-neutral-600 border-neutral-200",
-  RECALLED: "bg-rose-50 text-rose-700 border-rose-200/80",
+  CREATED: "border-blue-200/90 bg-blue-50 text-[#2563EB]",
+  IN_TRANSIT: "border-sky-200/90 bg-sky-50 text-sky-800",
+  DELIVERED: "border-emerald-200/90 bg-emerald-50 text-emerald-800",
+  CANCELLED: "border-slate-200 bg-slate-100 text-slate-600",
+  RECALLED: "border-rose-300 bg-rose-50 text-rose-800",
+};
+
+const SHIPMENT_DOT_STYLES: Record<ShipmentStatus, string> = {
+  CREATED: "bg-[#2563EB]",
+  IN_TRANSIT: "bg-sky-600",
+  DELIVERED: "bg-emerald-600",
+  CANCELLED: "bg-slate-400",
+  RECALLED: "bg-rose-600",
 };
 
 export function ShipmentStatusBadge({
@@ -21,11 +29,18 @@ export function ShipmentStatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border px-2.5 py-1 font-mono text-[11px] font-bold",
+        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold whitespace-nowrap",
         SHIPMENT_STATUS_STYLES[status],
         className,
       )}
     >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          SHIPMENT_DOT_STYLES[status],
+        )}
+      />
       {label ?? status}
     </span>
   );
@@ -43,13 +58,20 @@ export function BreachStateBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border px-2.5 py-1 font-mono text-[11px] font-bold",
+        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold whitespace-nowrap",
         open
-          ? "border-rose-200/80 bg-rose-50 text-rose-700"
-          : "border-amber-200/80 bg-amber-50 text-amber-700",
+          ? "border-rose-200/90 bg-rose-50 text-rose-800"
+          : "border-amber-200/90 bg-amber-50 text-amber-800",
         className,
       )}
     >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          open ? "bg-rose-600" : "bg-amber-600",
+        )}
+      />
       {label}
     </span>
   );
@@ -64,16 +86,24 @@ export function LotStatusBadge({
   label?: string;
   className?: string;
 }) {
+  const isRecalled = status === "RECALLED";
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border px-2.5 py-1 font-mono text-[11px] font-bold",
-        status === "RECALLED"
-          ? "border-rose-200/80 bg-rose-50 text-rose-700"
-          : "border-emerald-200/80 bg-emerald-50 text-emerald-700",
+        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold whitespace-nowrap",
+        isRecalled
+          ? "border-rose-200/90 bg-rose-50 text-rose-800"
+          : "border-emerald-200/90 bg-emerald-50 text-emerald-800",
         className,
       )}
     >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          isRecalled ? "bg-rose-600" : "bg-emerald-600",
+        )}
+      />
       {label ?? status}
     </span>
   );
@@ -93,23 +123,30 @@ export function ActiveStateBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border px-2.5 py-1 font-mono text-[11px] font-bold",
+        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold whitespace-nowrap",
         active
-          ? "border-emerald-200/80 bg-emerald-50 text-emerald-700"
+          ? "border-emerald-200/90 bg-emerald-50 text-emerald-800"
           : "border-slate-200 bg-slate-100 text-slate-600",
         className,
       )}
     >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          active ? "bg-emerald-600" : "bg-slate-400",
+        )}
+      />
       {active ? activeLabel : inactiveLabel}
     </span>
   );
 }
 
 const ROLE_STYLES: Record<User["role"], string> = {
-  ADMIN: "border-blue-200/80 bg-blue-50 text-[#2563EB]",
-  WAREHOUSE_MANAGER: "border-indigo-200/80 bg-indigo-50 text-indigo-700",
-  DRIVER: "border-sky-200/80 bg-sky-50 text-sky-700",
-  INSPECTOR: "border-amber-200/80 bg-amber-50 text-amber-700",
+  ADMIN: "border-blue-200/90 bg-blue-50 text-[#2563EB]",
+  WAREHOUSE_MANAGER: "border-indigo-200/90 bg-indigo-50 text-indigo-800",
+  DRIVER: "border-sky-200/90 bg-sky-50 text-sky-800",
+  INSPECTOR: "border-amber-200/90 bg-amber-50 text-amber-800",
 };
 
 export function RoleBadge({
@@ -124,7 +161,7 @@ export function RoleBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border px-2.5 py-1 font-mono text-[11px] font-bold",
+        "inline-flex items-center rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold whitespace-nowrap",
         ROLE_STYLES[role],
         className,
       )}

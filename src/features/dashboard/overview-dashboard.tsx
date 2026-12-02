@@ -2,12 +2,16 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  Activity,
   AlertTriangle,
   ArrowRight,
+  BarChart3,
+  CheckCircle2,
   Layers,
   Plus,
   RefreshCw,
   ShieldAlert,
+  ShieldCheck,
   ThermometerSnowflake,
   Truck,
 } from "lucide-react";
@@ -35,7 +39,11 @@ import { Link } from "@/i18n/navigation";
 import { apiClient } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query-client";
-import { canCommissionLot, canCreateShipment } from "@/lib/auth/permission";
+import {
+  canCommissionLot,
+  canCreateShipment,
+  type ShipmentStatus,
+} from "@/lib/auth/permission";
 import { formatSscc } from "@/lib/gs1/sscc";
 import { cn } from "@/lib/utils";
 import {
@@ -45,7 +53,7 @@ import {
 } from "@/utils/format";
 
 export function OverviewDashboard() {
-  const { user } = useSession();
+  const { user, realtimeStatus } = useSession();
   const locale = useLocale();
   const t = useTranslations("overview");
   const tShipments = useTranslations("shipments");
@@ -76,13 +84,49 @@ export function OverviewDashboard() {
   const openBreaches = openBreachesQuery.data?.items ?? [];
   const recentRecalls = recalledShipmentsQuery.data?.items ?? [];
 
+  const createdCount = summary?.created ?? 0;
+  const inTransitCount = summary?.in_transit ?? 0;
+  const deliveredCount = summary?.delivered ?? 0;
+  const cancelledCount = summary?.cancelled ?? 0;
+  const recalledCount = summary?.recalled ?? 0;
+
   const totalShipments = summary
-    ? summary.created +
-      summary.in_transit +
-      summary.delivered +
-      summary.cancelled +
-      summary.recalled
+    ? createdCount +
+      inTransitCount +
+      deliveredCount +
+      cancelledCount +
+      recalledCount
     : recentItems.length;
+
+  const openBreachTotal = incidentCounts?.open_count ?? 0;
+  const compromisedCount = Math.min(
+    totalShipments,
+    recalledCount + openBreachTotal,
+  );
+  const complianceRate =
+    totalShipments > 0
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            Math.round(
+              ((totalShipments - compromisedCount) / totalShipments) * 100,
+            ),
+          ),
+        )
+      : 100;
+
+  const pipelineSegments: Array<{
+    status: ShipmentStatus;
+    count: number;
+    barClass: string;
+  }> = [
+    { status: "CREATED", count: createdCount, barClass: "bg-[#2563EB]" },
+    { status: "IN_TRANSIT", count: inTransitCount, barClass: "bg-sky-500" },
+    { status: "DELIVERED", count: deliveredCount, barClass: "bg-emerald-500" },
+    { status: "CANCELLED", count: cancelledCount, barClass: "bg-slate-300" },
+    { status: "RECALLED", count: recalledCount, barClass: "bg-rose-600" },
+  ];
 
   const isRefreshing =
     summaryQuery.isFetching ||
@@ -126,6 +170,7 @@ export function OverviewDashboard() {
           >
             <RefreshCw
               className={cn("size-3.5", isRefreshing && "animate-spin")}
+              aria-hidden="true"
             />
             <span>Làm mới</span>
           </Button>
@@ -136,7 +181,10 @@ export function OverviewDashboard() {
               className="h-9 rounded-xl border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               <Link href="/lots/new">
-                <Layers className="size-3.5 text-[#2563EB]" />
+                <Layers
+                  className="size-3.5 text-[#2563EB]"
+                  aria-hidden="true"
+                />
                 <span>Khởi tạo lô</span>
               </Link>
             </Button>
@@ -147,7 +195,7 @@ export function OverviewDashboard() {
               className="h-9 rounded-xl bg-[#0F172A] px-4 text-xs font-bold text-white hover:bg-[#1E293B]"
             >
               <Link href="/shipments/new">
-                <Plus className="size-4" />
+                <Plus className="size-4" aria-hidden="true" />
                 <span>{t("newShipment")}</span>
               </Link>
             </Button>
@@ -162,7 +210,7 @@ export function OverviewDashboard() {
             {t("totalCreated")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-[#2563EB]">
-            {formatQuantity(summary?.created ?? 0, locale)}
+            {formatQuantity(createdCount, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
             Trên tổng {totalShipments} vận đơn
@@ -174,7 +222,7 @@ export function OverviewDashboard() {
             {t("totalInTransit")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-sky-600">
-            {formatQuantity(summary?.in_transit ?? 0, locale)}
+            {formatQuantity(inTransitCount, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
             Đang phát sóng IoT
@@ -186,7 +234,7 @@ export function OverviewDashboard() {
             {t("totalDelivered")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-emerald-600">
-            {formatQuantity(summary?.delivered ?? 0, locale)}
+            {formatQuantity(deliveredCount, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
             Hoàn tất ePOD
@@ -198,7 +246,7 @@ export function OverviewDashboard() {
             {t("totalRecalled")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-rose-600">
-            {formatQuantity(summary?.recalled ?? 0, locale)}
+            {formatQuantity(recalledCount, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
             Khóa vận hành khẩn cấp
@@ -210,7 +258,7 @@ export function OverviewDashboard() {
             {t("openBreaches")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-rose-600">
-            {formatQuantity(incidentCounts?.open_count ?? 0, locale)}
+            {formatQuantity(openBreachTotal, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
             Vượt ngưỡng nhiệt độ
@@ -230,13 +278,177 @@ export function OverviewDashboard() {
         </div>
       </div>
 
+      {/* Fleet Pipeline Distribution + Cold-Chain Compliance Scorecard */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Left 7 Cols: Accessible Stacked Pipeline Breakdown */}
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
+                <BarChart3 className="size-4" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900">
+                  Phân bổ Trạng thái Luồng Vận đơn
+                </h2>
+                <p className="text-xs font-medium text-slate-400">
+                  Tỷ trọng trực tiếp trên{" "}
+                  {formatQuantity(totalShipments, locale)} vận đơn toàn mạng
+                  lưới
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/shipments"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:underline"
+            >
+              Mở bảng vận đơn
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {/* 100% Stacked Bar */}
+          <div
+            aria-hidden="true"
+            className="mt-4 flex h-3.5 w-full overflow-hidden rounded-full bg-slate-100 p-0.5"
+          >
+            {totalShipments === 0 ? (
+              <div className="h-full w-full rounded-full bg-slate-200" />
+            ) : (
+              pipelineSegments.map((seg) => {
+                if (seg.count === 0) return null;
+                const widthPct = (seg.count / totalShipments) * 100;
+                return (
+                  <div
+                    key={seg.status}
+                    style={{ width: `${widthPct}%` }}
+                    className={cn(
+                      "h-full transition-all first:rounded-l-full last:rounded-r-full",
+                      seg.barClass,
+                    )}
+                  />
+                );
+              })
+            )}
+          </div>
+
+          {/* Direct Accessible Label Table */}
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+            {pipelineSegments.map((seg) => {
+              const pct =
+                totalShipments > 0
+                  ? Math.round((seg.count / totalShipments) * 100)
+                  : 0;
+              return (
+                <div
+                  key={seg.status}
+                  className="rounded-xl border border-slate-100 bg-slate-50/70 p-3"
+                >
+                  <ShipmentStatusBadge
+                    status={seg.status}
+                    label={tStatus(seg.status)}
+                    className="px-2 py-0.5 text-[10px]"
+                  />
+                  <div className="mt-2 flex items-baseline justify-between gap-1">
+                    <span className="font-mono text-lg font-extrabold text-slate-900">
+                      {formatQuantity(seg.count, locale)}
+                    </span>
+                    <span className="font-mono text-[11px] font-bold text-slate-400">
+                      {pct}%
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right 5 Cols: Dark Cold-Chain Compliance Scorecard */}
+        <div className="flex flex-col justify-between rounded-2xl bg-[#0F172A] p-6 text-white shadow-sm lg:col-span-5">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
+                COLD-CHAIN INTEGRITY INDEX
+              </span>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold",
+                  realtimeStatus === "connected"
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : "bg-white/10 text-slate-300",
+                )}
+              >
+                <Activity className="size-3" aria-hidden="true" />
+                {realtimeStatus === "connected" ? "STREAMING" : "STANDBY"}
+              </span>
+            </div>
+
+            <div className="mt-3 flex items-end justify-between gap-4">
+              <div>
+                <p className="font-mono text-3xl font-extrabold tracking-tight text-white">
+                  {complianceRate}%
+                </p>
+                <p className="mt-0.5 text-xs font-medium text-slate-300">
+                  Tỷ lệ vận đơn giữ chuẩn nhiệt độ &amp; không bị thu hồi
+                </p>
+              </div>
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-emerald-400">
+                {complianceRate >= 95 ? (
+                  <CheckCircle2 className="size-6" aria-hidden="true" />
+                ) : (
+                  <ShieldCheck
+                    className="size-6 text-amber-400"
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+            </div>
+
+            {/* Bullet Target Bar (Target: 95%) */}
+            <div className="mt-4 space-y-1.5">
+              <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  style={{ width: `${complianceRate}%` }}
+                  className={cn(
+                    "h-full rounded-full transition-all",
+                    complianceRate >= 95
+                      ? "bg-emerald-400"
+                      : complianceRate >= 80
+                        ? "bg-amber-400"
+                        : "bg-rose-500",
+                  )}
+                />
+              </div>
+              <div className="flex items-center justify-between font-mono text-[10px] font-semibold text-slate-400">
+                <span>0%</span>
+                <span>SLA Target ≥ 95%</span>
+                <span>100%</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3.5 text-xs">
+            <span className="font-mono text-[11px] text-slate-300">
+              Tenant {user?.tenant.code} · GCP {user?.tenant.gs1_company_prefix}
+            </span>
+            <Link
+              href="/alerts"
+              className="inline-flex items-center gap-1 font-bold text-blue-300 hover:text-white"
+            >
+              Kiểm tra cảnh báo
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </div>
+
       {/* 2-Column Live Breaches & Recent Recalls */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
           <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
             <div className="flex items-center gap-2.5">
               <span className="flex size-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
-                <AlertTriangle className="size-4" />
+                <AlertTriangle className="size-4" aria-hidden="true" />
               </span>
               <div>
                 <h2 className="text-sm font-extrabold text-slate-900">
@@ -255,7 +467,7 @@ export function OverviewDashboard() {
             >
               <Link href="/alerts">
                 <span>{t("viewAllAlerts")}</span>
-                <ArrowRight className="size-3.5" />
+                <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </Button>
           </div>
@@ -301,7 +513,7 @@ export function OverviewDashboard() {
           <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
             <div className="flex items-center gap-2.5">
               <span className="flex size-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                <ShieldAlert className="size-4" />
+                <ShieldAlert className="size-4" aria-hidden="true" />
               </span>
               <div>
                 <h2 className="text-sm font-extrabold text-slate-900">
@@ -320,7 +532,7 @@ export function OverviewDashboard() {
             >
               <Link href="/alerts">
                 <span>{t("viewAllAlerts")}</span>
-                <ArrowRight className="size-3.5" />
+                <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </Button>
           </div>
@@ -366,7 +578,7 @@ export function OverviewDashboard() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
           <div className="flex items-center gap-2.5">
             <span className="flex size-8 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
-              <Truck className="size-4" />
+              <Truck className="size-4" aria-hidden="true" />
             </span>
             <div>
               <h2 className="text-sm font-extrabold text-slate-900">
@@ -386,7 +598,7 @@ export function OverviewDashboard() {
           >
             <Link href="/shipments">
               <span>{t("viewAllShipments")}</span>
-              <ArrowRight className="size-3.5" />
+              <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </Button>
         </div>
@@ -394,7 +606,7 @@ export function OverviewDashboard() {
         {recentItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
             <span className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
-              <ThermometerSnowflake className="size-6" />
+              <ThermometerSnowflake className="size-6" aria-hidden="true" />
             </span>
             <div className="space-y-1">
               <p className="text-sm font-bold text-slate-900">
@@ -456,7 +668,10 @@ export function OverviewDashboard() {
                       </div>
                     </TableCell>
                     <TableCell className="py-4">
-                      <ShipmentStatusBadge status={shipment.status} />
+                      <ShipmentStatusBadge
+                        status={shipment.status}
+                        label={tStatus(shipment.status)}
+                      />
                     </TableCell>
                     <TableCell
                       className="py-4 text-xs font-medium text-slate-500"
@@ -473,7 +688,7 @@ export function OverviewDashboard() {
                       >
                         <Link href={`/shipments/${shipment.id}`}>
                           <span>Chi tiết</span>
-                          <ArrowRight className="size-3.5" />
+                          <ArrowRight className="size-3.5" aria-hidden="true" />
                         </Link>
                       </Button>
                     </TableCell>

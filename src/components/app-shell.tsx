@@ -9,17 +9,18 @@ import {
   FilePlus2,
   FileSpreadsheet,
   Globe,
-  HelpCircle,
   KeySquare,
   Layers,
   LayoutDashboard,
   Link2,
   LogOut,
   MapPin,
+  Menu,
   Package,
   Search,
   Settings,
   ShieldAlert,
+  ThermometerSnowflake,
   Truck,
   Users,
   X,
@@ -37,6 +38,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { CommandPalette } from "@/components/command-palette";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -46,6 +48,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { apiClient } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/errors";
@@ -96,9 +104,11 @@ const PUBLIC_PATHS = new Set(["/login", "/register"]);
 function SidebarNavigation({
   user,
   openBreachCount,
+  onNavigate,
 }: {
   user: SessionUser;
   openBreachCount: number;
+  onNavigate?: () => void;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -116,7 +126,6 @@ function SidebarNavigation({
     staleTime: 30_000,
   });
 
-  // Extract shipmentId if currently on /shipments/[id]
   const currentShipmentId = useMemo(() => {
     const match = pathname.match(/^\/shipments\/([^/]+)$/);
     if (match && match[1] !== "new") {
@@ -151,14 +160,19 @@ function SidebarNavigation({
             <li>
               <Link
                 href="/"
+                onClick={onNavigate}
+                aria-current={pathname === "/" ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
                   pathname === "/"
                     ? "bg-[#0F172A] font-bold text-white shadow-xs"
                     : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
-                <LayoutDashboard className="size-4 shrink-0" />
+                <LayoutDashboard
+                  className="size-4 shrink-0"
+                  aria-hidden="true"
+                />
                 <span>Control Tower</span>
               </Link>
             </li>
@@ -176,14 +190,19 @@ function SidebarNavigation({
             <li>
               <Link
                 href="/shipments"
+                onClick={onNavigate}
+                aria-current={pathname === "/shipments" ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
                   pathname === "/shipments"
                     ? "bg-[#0F172A] font-bold text-white shadow-xs"
                     : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
-                <FileSpreadsheet className="size-4 shrink-0" />
+                <FileSpreadsheet
+                  className="size-4 shrink-0"
+                  aria-hidden="true"
+                />
                 <span>Quản lý vận đơn</span>
               </Link>
             </li>
@@ -191,14 +210,18 @@ function SidebarNavigation({
               <li>
                 <Link
                   href="/shipments/new"
+                  onClick={onNavigate}
+                  aria-current={
+                    pathname === "/shipments/new" ? "page" : undefined
+                  }
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                    "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
                     pathname === "/shipments/new"
                       ? "bg-[#0F172A] font-bold text-white shadow-xs"
                       : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                   )}
                 >
-                  <FilePlus2 className="size-4 shrink-0" />
+                  <FilePlus2 className="size-4 shrink-0" aria-hidden="true" />
                   <span>Tạo vận đơn</span>
                 </Link>
               </li>
@@ -206,42 +229,45 @@ function SidebarNavigation({
             <li>
               <Link
                 href={stepHref("2")}
+                onClick={onNavigate}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
                   isOnShipmentDetail && currentStep === "2"
                     ? "bg-[#0F172A] font-bold text-white shadow-xs"
                     : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
-                <Truck className="size-4 shrink-0" />
+                <Truck className="size-4 shrink-0" aria-hidden="true" />
                 <span>Điều phối &amp; Gán tài xế</span>
               </Link>
             </li>
             <li>
               <Link
                 href={stepHref("3")}
+                onClick={onNavigate}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
                   isOnShipmentDetail && currentStep === "3"
                     ? "bg-[#0F172A] font-bold text-white shadow-xs"
                     : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
-                <KeySquare className="size-4 shrink-0" />
+                <KeySquare className="size-4 shrink-0" aria-hidden="true" />
                 <span>Cấp mã Pickup Dock</span>
               </Link>
             </li>
             <li>
               <Link
                 href={stepHref("4")}
+                onClick={onNavigate}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
                   isOnShipmentDetail && (currentStep === "4" || !currentStep)
                     ? "bg-[#0F172A] font-bold text-white shadow-xs"
                     : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
-                <Link2 className="size-4 shrink-0" />
+                <Link2 className="size-4 shrink-0" aria-hidden="true" />
                 <span>Hành trình &amp; Hash Chain</span>
               </Link>
             </li>
@@ -259,14 +285,16 @@ function SidebarNavigation({
             <li>
               <Link
                 href="/lots"
+                onClick={onNavigate}
+                aria-current={pathname.startsWith("/lots") ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
                   pathname.startsWith("/lots")
                     ? "bg-[#0F172A] font-bold text-white shadow-xs"
                     : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
-                <Layers className="size-4 shrink-0" />
+                <Layers className="size-4 shrink-0" aria-hidden="true" />
                 <span>Khởi tạo Lô - Commission</span>
               </Link>
             </li>
@@ -275,14 +303,18 @@ function SidebarNavigation({
             <li>
               <Link
                 href="/inventory"
+                onClick={onNavigate}
+                aria-current={
+                  pathname.startsWith("/inventory") ? "page" : undefined
+                }
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
                   pathname.startsWith("/inventory")
                     ? "bg-[#0F172A] font-bold text-white shadow-xs"
                     : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
-                <Boxes className="size-4 shrink-0" />
+                <Boxes className="size-4 shrink-0" aria-hidden="true" />
                 <span>Bảng tồn kho Balances</span>
               </Link>
             </li>
@@ -291,15 +323,22 @@ function SidebarNavigation({
             <li>
               <Link
                 href="/alerts"
+                onClick={onNavigate}
+                aria-current={
+                  pathname.startsWith("/alerts") ? "page" : undefined
+                }
                 className={cn(
-                  "flex items-center justify-between rounded-lg px-2.5 py-2 text-xs transition-colors",
+                  "flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-colors",
                   pathname.startsWith("/alerts")
                     ? "bg-[#0F172A] font-bold text-white shadow-xs"
                     : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
                 <span className="flex items-center gap-2.5">
-                  <AlertTriangle className="size-4 shrink-0" />
+                  <AlertTriangle
+                    className="size-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>Thu hồi khẩn cấp Recall</span>
                 </span>
                 {openBreachCount > 0 && (
@@ -325,14 +364,20 @@ function SidebarNavigation({
               <li>
                 <Link
                   href="/catalog/locations"
+                  onClick={onNavigate}
+                  aria-current={
+                    pathname.startsWith("/catalog/locations")
+                      ? "page"
+                      : undefined
+                  }
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                    "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
                     pathname.startsWith("/catalog/locations")
                       ? "bg-[#0F172A] font-bold text-white shadow-xs"
                       : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                   )}
                 >
-                  <MapPin className="size-4 shrink-0" />
+                  <MapPin className="size-4 shrink-0" aria-hidden="true" />
                   <span>Địa điểm &amp; Geo-fence</span>
                 </Link>
               </li>
@@ -341,14 +386,20 @@ function SidebarNavigation({
               <li>
                 <Link
                   href="/catalog/products"
+                  onClick={onNavigate}
+                  aria-current={
+                    pathname.startsWith("/catalog/products")
+                      ? "page"
+                      : undefined
+                  }
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                    "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
                     pathname.startsWith("/catalog/products")
                       ? "bg-[#0F172A] font-bold text-white shadow-xs"
                       : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                   )}
                 >
-                  <Package className="size-4 shrink-0" />
+                  <Package className="size-4 shrink-0" aria-hidden="true" />
                   <span>Sản phẩm &amp; Nhiệt độ</span>
                 </Link>
               </li>
@@ -367,14 +418,18 @@ function SidebarNavigation({
             <li>
               <Link
                 href="/users"
+                onClick={onNavigate}
+                aria-current={
+                  pathname.startsWith("/users") ? "page" : undefined
+                }
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
                   pathname.startsWith("/users")
                     ? "bg-[#0F172A] font-bold text-white shadow-xs"
                     : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
-                <Users className="size-4 shrink-0" />
+                <Users className="size-4 shrink-0" aria-hidden="true" />
                 <span>Quản lý Người dùng</span>
               </Link>
             </li>
@@ -383,14 +438,18 @@ function SidebarNavigation({
             <li>
               <Link
                 href="/settings/profile"
+                onClick={onNavigate}
+                aria-current={
+                  pathname.startsWith("/settings") ? "page" : undefined
+                }
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
                   pathname.startsWith("/settings")
                     ? "bg-[#0F172A] font-bold text-white shadow-xs"
                     : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
-                <Settings className="size-4 shrink-0" />
+                <Settings className="size-4 shrink-0" aria-hidden="true" />
                 <span>System Settings</span>
               </Link>
             </li>
@@ -398,6 +457,17 @@ function SidebarNavigation({
         </ul>
       </div>
     </nav>
+  );
+}
+
+function BrandMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-white shadow-xs"
+    >
+      <ThermometerSnowflake className="size-4.5 text-[#38BDF8]" />
+    </span>
   );
 }
 
@@ -428,7 +498,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [pendingRecalls, setPendingRecalls] = useState<NotificationRecall[]>(
     [],
   );
-  const [globalSearch, setGlobalSearch] = useState("");
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const acknowledgedRecallsRef = useRef<Set<string>>(new Set());
   const realtimeRef = useRef<RealtimeClient | null>(null);
 
@@ -557,16 +628,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.replace(pathname, { locale: nextLocale });
   }
 
-  function handleSearchSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const q = globalSearch.trim();
-    if (!q) {
-      router.push("/shipments");
-      return;
-    }
-    router.push(`/shipments?q=${encodeURIComponent(q)}`);
-  }
-
   if (isPublicRoute) {
     return (
       <SessionContext.Provider value={contextValue}>
@@ -578,8 +639,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (isHydrating || !user) {
     return (
       <SessionContext.Provider value={contextValue}>
-        <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm font-medium text-slate-600">
-          {tAuth("sessionRestoring")}
+        <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#F8FAFC] text-sm font-semibold text-slate-600">
+          <div className="flex size-11 animate-pulse items-center justify-center rounded-2xl bg-[#0F172A] text-white shadow-xs">
+            <ThermometerSnowflake className="size-5 text-[#38BDF8]" />
+          </div>
+          <span>{tAuth("sessionRestoring")}</span>
         </div>
       </SessionContext.Provider>
     );
@@ -589,12 +653,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <SessionContext.Provider value={contextValue}>
         <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F8FAFC] p-6 text-center text-slate-900">
-          <ShieldAlert className="size-10 text-amber-600" />
-          <p className="max-w-md text-sm font-medium text-slate-800">
+          <div className="flex size-14 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-600">
+            <ShieldAlert className="size-7" aria-hidden="true" />
+          </div>
+          <p className="max-w-md text-sm font-semibold text-slate-800">
             {tAuth("driverRoleBlocked")}
           </p>
           <Button variant="outline" onClick={() => void logout()}>
-            <LogOut className="size-4" />
+            <LogOut className="size-4" aria-hidden="true" />
             {tNav("logout")}
           </Button>
         </div>
@@ -605,36 +671,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SessionContext.Provider value={contextValue}>
       <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900">
-        {/* Left GS1 Control Tower Sidebar */}
+        {/* Left GS1 Control Tower Sidebar (Desktop) */}
         <aside
           aria-label="GS1 Control Tower Sidebar"
-          className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-slate-200/90 bg-white lg:flex"
+          className="sticky top-0 hidden h-screen w-62 shrink-0 flex-col border-r border-slate-200/90 bg-white lg:flex"
         >
-          {/* Brand Header */}
           <div className="flex h-14 items-center gap-2.5 border-b border-slate-200/80 px-4">
             <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-[#0F172A] text-[#38BDF8] shadow-xs">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  className="size-4.5"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"
-                  />
-                </svg>
-              </span>
+              <BrandMark />
               <div className="leading-tight">
                 <div className="text-xs font-extrabold tracking-tight text-slate-900">
-                  GS1 Control Tower
+                  VeriTrace Tower
                 </div>
                 <div className="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase">
-                  TRACEABILITY ENGINE
+                  GS1 COLD-CHAIN ENGINE
                 </div>
               </div>
             </Link>
@@ -644,96 +694,154 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <SidebarNavigation user={user} openBreachCount={openBreachCount} />
           </Suspense>
 
-          {/* Sidebar Node Footer */}
           <div className="border-t border-slate-200/80 p-3.5">
             <div className="flex items-center justify-between text-[11px]">
               <span className="font-mono font-bold text-slate-700">
-                Node GCP-{user.tenant.gs1_company_prefix.slice(0, 3)}
+                GCP {user.tenant.gs1_company_prefix}
               </span>
-              <span className="rounded bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#2563EB]">
-                v2.4.12-rc
+              <span className="rounded-md bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#2563EB]">
+                EPCIS 2.0
               </span>
             </div>
-            <div className="mt-0.5 text-[10px] font-medium text-slate-400">
-              {user.tenant.code} Cold Chain Cluster
+            <div className="mt-0.5 truncate text-[10px] font-medium text-slate-400">
+              {user.tenant.code} · {user.tenant.legal_name}
             </div>
           </div>
         </aside>
 
+        {/* Mobile / Tablet Navigation Sheet */}
+        <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+          <SheetContent
+            side="left"
+            className="flex w-72 flex-col gap-0 border-r border-slate-200 bg-white p-0"
+          >
+            <SheetTitle className="sr-only">VeriTrace Navigation</SheetTitle>
+            <SheetDescription className="sr-only">
+              Điều hướng các phân hệ GS1 Control Tower
+            </SheetDescription>
+            <div className="flex h-14 items-center gap-2.5 border-b border-slate-200/80 px-4">
+              <BrandMark />
+              <div className="leading-tight">
+                <div className="text-xs font-extrabold tracking-tight text-slate-900">
+                  VeriTrace Tower
+                </div>
+                <div className="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                  GS1 COLD-CHAIN ENGINE
+                </div>
+              </div>
+            </div>
+            <Suspense fallback={<div className="flex-1 px-3 py-4" />}>
+              <SidebarNavigation
+                user={user}
+                openBreachCount={openBreachCount}
+                onNavigate={() => setMobileNavOpen(false)}
+              />
+            </Suspense>
+          </SheetContent>
+        </Sheet>
+
         {/* Right Main Content Column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top Control Tower Header Bar */}
-          <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
+          <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
             <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
-              {/* Left Tenant Badge & Search */}
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 rounded-xl border border-blue-200/80 bg-blue-50/60 px-3 py-1.5 text-xs font-bold text-slate-900">
-                  <Building2 className="size-3.5 text-[#2563EB]" />
-                  <span>
-                    {user.tenant.code} - {user.tenant.legal_name} (GCP{" "}
-                    {user.tenant.gs1_company_prefix})
+              {/* Left Mobile Drawer Trigger + Tenant Badge + Command Palette Search */}
+              <div className="flex min-w-0 items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(true)}
+                  aria-label="Mở menu điều hướng"
+                  className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 lg:hidden"
+                >
+                  <Menu className="size-4.5" aria-hidden="true" />
+                </button>
+
+                <div className="hidden items-center gap-2 rounded-xl border border-blue-200/80 bg-blue-50/60 px-3 py-1.5 text-xs font-bold text-slate-900 md:flex">
+                  <Building2
+                    className="size-3.5 shrink-0 text-[#2563EB]"
+                    aria-hidden="true"
+                  />
+                  <span className="max-w-64 truncate">
+                    {user.tenant.code} · {user.tenant.legal_name}
+                  </span>
+                  <span className="rounded bg-white/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#2563EB]">
+                    GCP {user.tenant.gs1_company_prefix}
                   </span>
                 </div>
 
-                {/* Global Search Bar */}
-                <form
-                  onSubmit={handleSearchSubmit}
-                  className="relative hidden w-72 xl:block"
+                {/* Command Palette Trigger */}
+                <button
+                  type="button"
+                  onClick={() => setCommandOpen(true)}
+                  className="flex h-9 cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200/90 bg-slate-50/80 px-3 text-xs font-medium text-slate-500 transition hover:border-slate-300 hover:bg-white sm:w-72"
                 >
-                  <Search className="pointer-events-none absolute top-2.5 left-3 size-3.5 text-slate-400" />
-                  <input
-                    type="search"
-                    value={globalSearch}
-                    onChange={(e) => setGlobalSearch(e.target.value)}
-                    placeholder="Tìm SSCC, GTIN, EPCIS"
-                    className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 pr-3 pl-8.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                  <Search
+                    className="size-3.5 shrink-0 text-slate-400"
+                    aria-hidden="true"
                   />
-                </form>
+                  <span className="flex-1 truncate text-left">
+                    Tìm SSCC, GTIN, Lô hàng...
+                  </span>
+                  <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500 sm:inline-block">
+                    Ctrl K
+                  </kbd>
+                </button>
               </div>
 
-              {/* Right Status & Profile Controls */}
-              <div className="flex items-center gap-2.5">
-                <div
+              {/* Right Live Telemetry Status, Alerts, Language & User Menu */}
+              <div className="flex items-center gap-2">
+                <output
+                  aria-live="polite"
                   className={cn(
-                    "hidden items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold sm:flex",
+                    "hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] font-bold sm:inline-flex",
                     realtimeStatus === "connected"
-                      ? "border-blue-200 bg-blue-50 text-[#2563EB]"
-                      : "border-slate-200 bg-slate-50 text-slate-600",
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-slate-200 bg-slate-100 text-slate-600",
                   )}
                   title={tRealtime(realtimeStatus)}
                 >
                   <span
+                    aria-hidden="true"
                     className={cn(
                       "size-2 rounded-full",
                       realtimeStatus === "connected"
-                        ? "bg-[#2563EB]"
-                        : "bg-amber-500",
+                        ? "bg-emerald-500"
+                        : "bg-slate-400",
                     )}
                   />
-                  <span>EPCIS 2.0 Synced</span>
-                </div>
+                  <span>
+                    {realtimeStatus === "connected" ? "EPCIS Live" : "Offline"}
+                  </span>
+                </output>
 
                 <Link
                   href="/alerts"
-                  className="relative inline-flex size-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100"
+                  className="relative inline-flex size-9 items-center justify-center rounded-xl border border-transparent text-slate-600 transition-colors hover:border-slate-200 hover:bg-slate-50"
                   aria-label={tRealtime("openBreaches", {
                     count: openBreachCount,
                   })}
                   title={tRealtime("openBreaches", { count: openBreachCount })}
                 >
-                  <Bell className="size-4" />
+                  <Bell className="size-4" aria-hidden="true" />
                   {openBreachCount > 0 && (
-                    <span className="absolute top-1 right-1 size-2 rounded-full bg-rose-600" />
+                    <span className="absolute -top-0.5 -right-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-extrabold text-white">
+                      {openBreachCount}
+                    </span>
                   )}
                 </Link>
 
                 <button
                   type="button"
                   onClick={() => switchLocale(locale === "vi" ? "en" : "vi")}
-                  className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-2.5 font-mono text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50"
+                  aria-label={`${tNav("language")}: ${locale === "vi" ? "English" : "Tiếng Việt"}`}
                   title={`${tNav("language")}: ${locale === "vi" ? "English" : "Tiếng Việt"}`}
                 >
-                  <HelpCircle className="size-4" />
+                  <Globe
+                    className="size-3.5 text-[#2563EB]"
+                    aria-hidden="true"
+                  />
+                  <span>{locale.toUpperCase()}</span>
                 </button>
 
                 <DropdownMenu>
@@ -746,11 +854,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <div className="max-w-40 truncate text-xs font-bold text-slate-900">
                           {user.full_name}
                         </div>
-                        <div className="text-[10px] font-medium text-slate-500">
+                        <div className="text-[10px] font-semibold text-slate-500">
                           {tRole(user.role)}
                         </div>
                       </div>
-                      <span className="flex size-8 items-center justify-center rounded-full bg-[#0F172A] text-xs font-bold text-white">
+                      <span className="flex size-8 items-center justify-center rounded-xl bg-[#0F172A] font-mono text-xs font-extrabold text-white">
                         {user.full_name.charAt(0).toUpperCase()}
                       </span>
                     </button>
@@ -760,7 +868,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <div className="truncate text-sm font-bold">
                         {user.full_name}
                       </div>
-                      <div className="truncate text-xs font-normal text-muted-foreground">
+                      <div className="truncate font-mono text-xs font-normal text-muted-foreground">
                         {user.email}
                       </div>
                     </DropdownMenuLabel>
@@ -779,7 +887,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         switchLocale(locale === "vi" ? "en" : "vi")
                       }
                     >
-                      <Globe className="size-4" />
+                      <Globe className="size-4" aria-hidden="true" />
                       {tNav("language")}:{" "}
                       {locale === "vi" ? "English" : "Tiếng Việt"}
                     </DropdownMenuItem>
@@ -788,7 +896,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       variant="destructive"
                       onClick={() => void logout()}
                     >
-                      <LogOut className="size-4" />
+                      <LogOut className="size-4" aria-hidden="true" />
                       {tNav("logout")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -803,26 +911,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </main>
         </div>
 
+        <CommandPalette
+          open={commandOpen}
+          onOpenChange={setCommandOpen}
+          user={user}
+        />
+
+        {/* Floating Realtime Breach Toasts */}
         {breachToasts.length > 0 && (
-          <div className="fixed right-4 bottom-4 z-40 flex w-full max-w-sm flex-col gap-2">
+          <div className="fixed right-4 bottom-4 z-40 flex w-full max-w-sm flex-col gap-2.5">
             {breachToasts.map((toast) => (
-              <div
+              <output
                 key={toast.incident_id}
-                role="status"
-                className="flex items-start justify-between gap-3 rounded-lg border border-red-300 bg-red-50 p-3.5 text-xs text-red-950 shadow-lg"
+                className="flex items-start justify-between gap-3 rounded-2xl border border-rose-200 bg-white p-4 text-xs text-slate-900 shadow-xl ring-1 ring-rose-500/10"
               >
-                <div className="space-y-1">
-                  <p className="font-semibold">
-                    {tRealtime("breachToastTitle")}
-                  </p>
-                  <p>
-                    {tRealtime("breachToastBody", {
-                      product: toast.product_name,
-                      sscc: formatSscc(toast.sscc),
-                      temp: toast.temperature_celsius.toFixed(1),
-                    })}
-                  </p>
-                </div>
+                <Link
+                  href={`/shipments/${toast.shipment_id}`}
+                  className="flex min-w-0 flex-1 items-start gap-3"
+                >
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                    <AlertTriangle className="size-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 space-y-1">
+                    <p className="font-extrabold text-rose-800">
+                      {tRealtime("breachToastTitle")}
+                    </p>
+                    <p className="leading-relaxed font-medium text-slate-600">
+                      {tRealtime("breachToastBody", {
+                        product: toast.product_name,
+                        sscc: formatSscc(toast.sscc),
+                        temp: toast.temperature_celsius.toFixed(1),
+                      })}
+                    </p>
+                  </div>
+                </Link>
                 <button
                   type="button"
                   onClick={() =>
@@ -832,60 +954,75 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       ),
                     )
                   }
-                  className="text-red-700 hover:text-red-950"
+                  className="flex size-7 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                   aria-label={tApp("close")}
                 >
-                  <X className="size-4" />
+                  <X className="size-4" aria-hidden="true" />
                 </button>
-              </div>
+              </output>
             ))}
           </div>
         )}
 
+        {/* Emergency Recall AlertDialog */}
         {activeRecall && (
           <div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="recall-modal-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
           >
-            <div className="w-full max-w-lg rounded-xl border-2 border-red-600 bg-red-950 p-6 text-white shadow-2xl">
-              <div className="flex items-start gap-3">
-                <ShieldAlert className="mt-0.5 size-6 shrink-0 text-red-300" />
-                <div className="flex-1 space-y-3">
-                  <h2
-                    id="recall-modal-title"
-                    className="text-lg font-bold tracking-tight"
-                  >
-                    {tRealtime("recallModalTitle")}
-                  </h2>
-                  <p className="text-sm text-red-100">
+            <div className="w-full max-w-lg rounded-2xl border-2 border-rose-600 bg-[#0F172A] p-6 text-white shadow-2xl">
+              <div className="flex items-start gap-3.5">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white">
+                  <ShieldAlert className="size-6" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 flex-1 space-y-3.5">
+                  <div>
+                    <span className="font-mono text-[10px] font-bold tracking-widest text-rose-400 uppercase">
+                      CRITICAL CUSTODY LOCK
+                    </span>
+                    <h2
+                      id="recall-modal-title"
+                      className="mt-0.5 text-lg font-extrabold tracking-tight text-white"
+                    >
+                      {tRealtime("recallModalTitle")}
+                    </h2>
+                  </div>
+                  <p className="text-sm leading-relaxed text-slate-300">
                     {tRealtime("recallModalDescription")}
                   </p>
-                  <dl className="grid grid-cols-2 gap-2 rounded-lg bg-red-900/60 p-3 text-xs">
+                  <dl className="grid grid-cols-2 gap-3 rounded-xl border border-white/10 bg-white/5 p-3.5 text-xs">
                     <div>
-                      <dt className="text-red-300">SSCC</dt>
-                      <dd className="font-mono font-semibold">
+                      <dt className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                        SSCC-18
+                      </dt>
+                      <dd className="mt-0.5 font-mono font-bold text-white">
                         {formatSscc(activeRecall.sscc)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-red-300">Lot</dt>
-                      <dd className="font-mono font-semibold">
+                      <dt className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                        Lot
+                      </dt>
+                      <dd className="mt-0.5 font-mono font-bold text-rose-300">
                         {activeRecall.lot_number}
                       </dd>
                     </div>
-                    <div className="col-span-2">
-                      <dt className="text-red-300">
+                    <div className="col-span-2 border-t border-white/10 pt-2.5">
+                      <dt className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
                         {tRealtime("recallReason")}
                       </dt>
-                      <dd className="font-medium">{activeRecall.reason}</dd>
+                      <dd className="mt-0.5 font-semibold text-white">
+                        {activeRecall.reason}
+                      </dd>
                     </div>
                   </dl>
-                  <div className="flex flex-wrap justify-end gap-2 pt-2">
+                  <div className="flex flex-wrap justify-end gap-2.5 pt-1">
                     <Button
-                      variant="secondary"
+                      variant="outline"
                       size="sm"
+                      className="h-9 rounded-xl border-white/20 bg-white/10 px-4 text-xs font-bold text-white hover:bg-white/20 hover:text-white"
                       onClick={() => {
                         const shipmentId = activeRecall.shipment_id;
                         acknowledgeRecall(activeRecall);
@@ -895,8 +1032,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       {tRealtime("viewShipment")}
                     </Button>
                     <Button
-                      variant="destructive"
                       size="sm"
+                      className="h-9 rounded-xl bg-rose-600 px-4 text-xs font-bold text-white hover:bg-rose-700"
                       onClick={() => acknowledgeRecall(activeRecall)}
                     >
                       {tRealtime("acknowledgeRecall")}
