@@ -154,7 +154,7 @@ function getEventDisplayTitle(eventType: string): string {
     case "shipment.pickup_confirmed":
       return "Tài xế xác nhận Đơn hàng (Pickup)";
     case "shipment.checkpoint_recorded":
-      return "shipment.checkpoint_recorded";
+      return "Ghi nhận Trạm trung chuyển";
     case "shipment.delivery_confirmed":
       return "Đối tác xác nhận Nhận hàng (ePOD)";
     case "shipment.cancelled":
@@ -2523,7 +2523,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                               `Tài xế đã quét mã SSCC và xác thực thành công mã OTP Pickup Dock tại ${shipment.origin.name}.`}
                             {evt.event_type ===
                               "shipment.checkpoint_recorded" &&
-                              `Trạm kiểm soát trung gian quét xác nhận SSCC tại GLN ${String(payload?.gln ?? "—")}.`}
+                              `Trạm trung chuyển ${String((payload?.facility as { name?: string } | undefined)?.name ?? "—")} quét xác nhận SSCC tại GLN ${String((payload?.facility as { gln?: string } | undefined)?.gln ?? "—")}.`}
                             {evt.event_type === "shipment.delivery_confirmed" &&
                               `Đối tác nhận hàng (${consigneeParticipant?.legal_name ?? ""}) đã quét xác nhận SSCC tại kho đích ${shipment.destination.name}.`}
                             {evt.event_type === "shipment.cancelled" &&
