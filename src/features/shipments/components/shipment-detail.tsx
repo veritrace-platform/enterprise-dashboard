@@ -1116,10 +1116,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       : "text-slate-400",
                 )}
               >
-                {activeStep === "4"
-                  ? "BƯỚC 4 · ĐANG THỰC HIỆN"
-                  : shipment.status === "DELIVERED"
-                    ? "BƯỚC 4 · COMPLETE"
+                {shipment.status === "DELIVERED"
+                  ? "BƯỚC 4 · COMPLETE"
+                  : activeStep === "4"
+                    ? "BƯỚC 4 · ĐANG THỰC HIỆN"
                     : "BƯỚC 4"}
               </div>
               <div

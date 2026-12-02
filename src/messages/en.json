@@ -302,6 +302,7 @@
       "assignDriver": "Assign Driver",
       "assignDriverTitle": "Assign Driver to Shipment",
       "selectDriver": "Select driver",
+      "selectDriverPlaceholder": "Select the driver in charge...",
       "issuePickupCode": "Issue Pickup Code",
       "pickupCodeTitle": "One-Time Pickup Code",
       "pickupCodeNotice": "Hand this 6-digit code to the assigned driver at the dock. It is shown only once and is never stored.",
