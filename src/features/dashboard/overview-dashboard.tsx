@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/table";
 import { useIncidentsQuery } from "@/features/alerts";
 import {
+  formatShipmentCode,
   useShipmentSummaryQuery,
   useShipmentsQuery,
 } from "@/features/shipments";
@@ -632,9 +633,7 @@ export function OverviewDashboard() {
             <TableBody>
               {recentItems.map((shipment) => {
                 const created = formatDateTime(shipment.created_at, locale);
-                const year =
-                  new Date(shipment.created_at).getUTCFullYear() || 2026;
-                const shortCode = `SHP-${year}-${shipment.sscc.slice(-4)}`;
+                const shortCode = formatShipmentCode(shipment);
                 return (
                   <TableRow
                     key={shipment.id}

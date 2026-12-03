@@ -99,6 +99,7 @@ import {
   useShipmentReadingsQuery,
   useVerifyShipmentIntegrityMutation,
 } from "../queries/queries";
+import { formatShipmentCode } from "../shipment-code";
 import type {
   DirectoryTenant,
   Integrity,
@@ -678,8 +679,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
     (inc) => inc.ended_at === null,
   ).length;
 
-  const year = new Date(shipment.created_at).getUTCFullYear() || 2026;
-  const shortShipmentCode = `#SH-${year}-${shipment.sscc.slice(-6)}`;
+  const shortShipmentCode = formatShipmentCode(shipment);
   const distanceKm = computeHaversineKm(
     shipment.origin.latitude,
     shipment.origin.longitude,
@@ -703,11 +703,14 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
   const assignedDriverObj = activeDrivers.find(
     (d) => d.id === shipment.assigned_driver_id,
   );
+  // Every participant gets the driver's name from the shipment; the carrier's own driver list is only a fallback.
   const assignedDriverName =
+    shipment.assigned_driver_name ??
     assignedDriverObj?.full_name ??
-    (shipment.assigned_driver_id
-      ? `Tài xế ${carrierParticipant?.tenant_code ?? "vận tải"}`
-      : null);
+    (shipment.assigned_driver_id ? "Tài xế đã phân công" : null);
+  // The card shows the driver being picked, otherwise the assigned one.
+  const driverCardName =
+    selectedDriverObj?.full_name ?? shipment.assigned_driver_name;
 
   const minTemp = shipment.product.min_temp_celsius;
   const maxTemp = shipment.product.max_temp_celsius;
@@ -1491,8 +1494,8 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                     <div className="flex items-start gap-3">
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] font-mono text-xs font-bold text-white">
-                        {selectedDriverObj
-                          ? selectedDriverObj.full_name
+                        {driverCardName
+                          ? driverCardName
                               .split(" ")
                               .slice(-2)
                               .map((w) => w[0]?.toUpperCase() ?? "")
@@ -1502,8 +1505,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className="truncate text-xs font-extrabold text-slate-900">
-                            {selectedDriverObj?.full_name ??
-                              "Tài xế đã phân công"}
+                            {driverCardName ?? "Tài xế đã phân công"}
                           </span>
                           <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#2563EB]">
                             {selectedDriverObj?.is_active !== false

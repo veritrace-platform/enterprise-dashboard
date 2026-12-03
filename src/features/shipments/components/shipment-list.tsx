@@ -37,7 +37,8 @@ import { formatSscc } from "@/lib/gs1/sscc";
 import { cn } from "@/lib/utils";
 import { formatQuantity } from "@/utils/format";
 import { useShipmentSummaryQuery, useShipmentsQuery } from "../queries/queries";
-import type { ParticipantRole, Shipment, ShipmentStatus } from "../types";
+import { formatShipmentCode } from "../shipment-code";
+import type { ParticipantRole, ShipmentStatus } from "../types";
 
 type UiStatusTab =
   | "ALL"
@@ -54,13 +55,6 @@ const PARTY_OPTIONS: readonly ParticipantRole[] = [
   "CONSIGNEE",
   "INSPECTOR",
 ];
-
-function formatShipmentShortCode(
-  shipment: Pick<Shipment, "sscc" | "created_at">,
-) {
-  const year = new Date(shipment.created_at).getUTCFullYear() || 2026;
-  return `SHP-${year}-${shipment.sscc.slice(-4)}`;
-}
 
 export function ShipmentListView() {
   const { user } = useSession();
@@ -169,7 +163,7 @@ export function ShipmentListView() {
         return false;
       }
       if (q && !exactSsccFilter) {
-        const shortCode = formatShipmentShortCode(item).toLowerCase();
+        const shortCode = formatShipmentCode(item).toLowerCase();
         const matches =
           item.sscc.includes(q) ||
           shortCode.includes(q) ||
@@ -233,7 +227,7 @@ export function ShipmentListView() {
       "Created At",
     ];
     const rows = filteredItems.map((s) => [
-      formatShipmentShortCode(s),
+      formatShipmentCode(s),
       s.sscc,
       s.lot.lot_number,
       `"${s.product.name.replace(/"/g, '""')}"`,
@@ -594,7 +588,7 @@ export function ShipmentListView() {
             </TableHeader>
             <TableBody>
               {filteredItems.map((shipment) => {
-                const shortCode = formatShipmentShortCode(shipment);
+                const shortCode = formatShipmentCode(shipment);
                 const isAssignedCreated =
                   shipment.status === "CREATED" &&
                   shipment.assigned_driver_id !== null;
