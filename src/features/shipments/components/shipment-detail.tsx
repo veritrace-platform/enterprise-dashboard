@@ -2289,8 +2289,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       TÀI XẾ TIẾP NHẬN
                     </div>
                     <div className="mt-2 font-extrabold text-[#2563EB]">
-                      {assignedDriverObj?.full_name ??
-                        carrierParticipant?.legal_name}
+                      {assignedDriverName ?? "Chưa gán tài xế"}
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-slate-400">
+                      {carrierParticipant?.tenant_code}
                     </div>
                   </div>
                 </div>
