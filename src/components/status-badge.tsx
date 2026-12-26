@@ -27,6 +27,7 @@ export function ShipmentStatusBadge({
   label?: string;
   className?: string;
 }) {
+  const tStatus = useTranslations("status");
   return (
     <span
       className={cn(
@@ -42,7 +43,7 @@ export function ShipmentStatusBadge({
           SHIPMENT_DOT_STYLES[status],
         )}
       />
-      {label ?? status}
+      {label ?? tStatus(status)}
     </span>
   );
 }
@@ -160,6 +161,7 @@ export function RoleBadge({
   label?: string;
   className?: string;
 }) {
+  const tRole = useTranslations("role");
   return (
     <span
       className={cn(
@@ -168,7 +170,7 @@ export function RoleBadge({
         className,
       )}
     >
-      {label ?? role}
+      {label ?? tRole(role)}
     </span>
   );
 }

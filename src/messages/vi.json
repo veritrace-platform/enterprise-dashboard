@@ -440,7 +440,7 @@
       "productLabel": "Sản phẩm:",
       "cases": "({quantity} thùng)",
       "storageRange": "Yêu cầu bảo quản: {minTemp} – {maxTemp}",
-      "originLabel": "Điểm nhận:",
+      "originLabel": "Điểm lấy hàng:",
       "destinationLabel": "Điểm giao:",
       "distance": "Khoảng cách: {routeKm} km",
       "carrierSection": "1. Hãng vận tải",

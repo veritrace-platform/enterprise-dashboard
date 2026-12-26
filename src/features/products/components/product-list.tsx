@@ -280,7 +280,13 @@ export function ProductListView() {
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-600">
               <Filter className="size-3.5" />
-              <span>{activeFilter}</span>
+              <span>
+                {activeFilter === "ALL"
+                  ? t("filterAll")
+                  : activeFilter === "ACTIVE"
+                    ? t("active")
+                    : t("inactive")}
+              </span>
             </span>
             <Button
               type="button"

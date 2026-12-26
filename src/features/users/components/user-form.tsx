@@ -158,7 +158,7 @@ export function UserFormView({
     },
     {
       id: "role",
-      label: t("form.checkRole", { role }),
+      label: t("form.checkRole", { role: tRole(role) }),
       ok: Boolean(role),
     },
   ];
