@@ -400,7 +400,7 @@ export function ProductFormView({
             <div className="space-y-1.5">
               <label
                 htmlFor={`${baseId}-q10`}
-                className="text-xs font-bold text-slate-700"
+                className="block text-xs font-bold text-slate-700"
               >
                 {t("form.q10")}
               </label>
