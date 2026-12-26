@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowRight, DoorOpen, TrendingDown, TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { formatSscc } from "@/lib/gs1/sscc";
@@ -53,7 +53,11 @@ export function OpenWarningsCard({ warnings }: { warnings: Warning[] }) {
         ) : (
           <ul className="space-y-2.5">
             {warnings.slice(0, SHOWN).map((warning) => {
-              const Trend = warning.bound === "MAX" ? TrendingUp : TrendingDown;
+              const Trend = warning.door_open
+                ? DoorOpen
+                : warning.bound === "MAX"
+                  ? TrendingUp
+                  : TrendingDown;
               return (
                 <li key={warning.id}>
                   <Link
@@ -67,6 +71,11 @@ export function OpenWarningsCard({ warnings }: { warnings: Warning[] }) {
                       <span className="block truncate font-medium text-slate-600">
                         {warning.product_name} · (00) {formatSscc(warning.sscc)}
                       </span>
+                      {warning.door_open && (
+                        <span className="block font-bold text-amber-950">
+                          {format.advice(warning)}
+                        </span>
+                      )}
                     </span>
                     <span className="flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-800 shadow-2xs">
                       <Trend

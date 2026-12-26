@@ -1188,6 +1188,11 @@
       "inMinutes": "Dự kiến chạm {bound} sau {minutes} phút",
       "now": "Dự kiến chạm {bound} ngay bây giờ"
     },
+    "advice": {
+      "door": "Cửa thùng hàng đang mở hoặc vừa mở. Đóng cửa ngay.",
+      "cooling": "Kiểm tra máy lạnh trước khi hàng vượt ngưỡng."
+    },
+    "doorOpenTag": "Cửa mở",
     "outcome": {
       "OPEN": "Đang mở",
       "BREACHED": "Đã xảy ra vi phạm",
@@ -1206,6 +1211,10 @@
       "forecast": "Dự báo",
       "warnings": "Cảnh báo sớm",
       "breach": "Vi phạm",
+      "doorOpen": "Cửa mở",
+      "door": "Cửa thùng hàng",
+      "doorIsOpen": "Đang mở",
+      "doorIsClosed": "Đang đóng",
       "predictedExcursion": "Dự kiến chạm {bound} lúc {time}",
       "closedWarning": "Cảnh báo sớm: {outcome}",
       "lowest": "Thấp nhất",
@@ -1248,7 +1257,7 @@
       "q10Note": "Hàng già nhanh hơn {q10} lần cho mỗi 10 °C vượt trên {bound} (Q10 = {q10})."
     },
     "shipmentWarnings": {
-      "openDetail": "Đang {trend}, {temperature} lúc {time}. Kiểm tra máy lạnh trước khi hàng vượt ngưỡng.",
+      "openDetail": "Đang {trend}, {temperature} lúc {time}.",
       "history": "Cảnh báo sớm đã đóng ({count})",
       "historyItem": "{time} · ngưỡng {bound}",
       "leadTime": "báo trước {duration}"
@@ -1278,7 +1287,7 @@
     },
     "toast": {
       "warningTitle": "Cảnh báo sớm: {expectation}",
-      "warningBody": "{product} ({sscc}): {temperature}, đang {trend}",
+      "warningBody": "{product} ({sscc}): {temperature}, đang {trend}. {advice}",
       "clearedTitle": "Đã hết nguy cơ vượt ngưỡng",
       "clearedBody": "{sscc}: nhiệt độ không còn tiến về ngưỡng",
       "reducedTitle": "Hạn dùng bị rút ngắn",
