@@ -30,18 +30,17 @@ export function ForecastQualityCard({
     {
       label: t("precision"),
       value: percent(performance?.precision),
-      hint: t("precisionHint", {
-        breached: warnings?.breached ?? 0,
-        concluded: (warnings?.breached ?? 0) + (warnings?.cleared ?? 0),
-      }),
+      hint:
+        warnings &&
+        t("precisionHint", {
+          breached: warnings.breached,
+          concluded: warnings.breached + warnings.cleared,
+        }),
     },
     {
       label: t("recall"),
       value: percent(performance?.recall),
-      hint: t("recallHint", {
-        warned: performance?.incidents.warned ?? 0,
-        count: performance?.incidents.count ?? 0,
-      }),
+      hint: performance && t("recallHint", performance.incidents),
     },
     {
       label: t("leadTime"),
@@ -69,7 +68,7 @@ export function ForecastQualityCard({
             {t("title")}
           </h2>
           <p className="text-xs font-medium text-slate-500">
-            {t("subtitle", { count: issued })}
+            {warnings ? t("subtitle", { count: issued }) : "—"}
           </p>
         </div>
       </header>
@@ -86,9 +85,11 @@ export function ForecastQualityCard({
               <dd className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">
                 {figure.value}
               </dd>
-              <dd className="mt-1 text-[11px] leading-snug font-medium text-slate-500">
-                {figure.hint}
-              </dd>
+              {figure.hint && (
+                <dd className="mt-1 text-[11px] leading-snug font-medium text-slate-500">
+                  {figure.hint}
+                </dd>
+              )}
             </div>
           ))}
         </dl>
