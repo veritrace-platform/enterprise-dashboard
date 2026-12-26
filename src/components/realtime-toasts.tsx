@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   CalendarClock,
   CircleCheck,
+  DoorOpen,
   TrendingUp,
   X,
 } from "lucide-react";
@@ -58,7 +59,7 @@ function useToastContent(toast: RealtimeToast) {
     case "warning":
       return {
         tone: "amber" as const,
-        Icon: TrendingUp,
+        Icon: toast.data.door_open ? DoorOpen : TrendingUp,
         href: `/shipments/${toast.data.shipment_id}?step=4`,
         title: t("warningTitle", {
           expectation: format.expectation(toast.data, now),
@@ -68,6 +69,7 @@ function useToastContent(toast: RealtimeToast) {
           sscc,
           temperature: format.celsius(toast.data.temperature_celsius),
           trend: format.trend(toast.data),
+          advice: format.advice(toast.data),
         }),
       };
     case "cleared":

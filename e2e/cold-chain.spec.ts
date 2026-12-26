@@ -71,6 +71,27 @@ test("a warning appears without a reload and clears again", async ({
   await expect(page.getByText("Closed early warnings (1)")).toBeVisible();
 });
 
+test("an open door is shown and named as the cause of a warning", async ({
+  page,
+  api,
+}) => {
+  const series = readings(6.2);
+  const open = warning({ door_open: true });
+  api
+    .on(`GET /telemetry/shipments/${goods.sscc}/readings`, {
+      ...series,
+      items: series.items.map((item, index) => ({
+        ...item,
+        door_open: index > series.items.length - 40,
+      })),
+    })
+    .on(`GET /telemetry/shipments/${goods.sscc}/warnings`, list(open));
+  await signIn(page, page$);
+  await expect(page.getByText("Cargo door")).toBeVisible();
+  await expect(page.getByText(/Close it now/)).toBeVisible();
+  await expect(page.getByText(/Check the reefer/)).toHaveCount(0);
+});
+
 test("shelf life follows the temperature history", async ({ page, api }) => {
   api.on(
     `GET /telemetry/shipments/${goods.sscc}/thermal-exposure`,

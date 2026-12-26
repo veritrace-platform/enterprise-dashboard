@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import {
+  DoorOpenTag,
   useColdChainFormat,
   useNow,
   useWarningsQuery,
@@ -101,7 +102,10 @@ export function WarningsPanel({ search }: { search: string }) {
                   />
                 </TableCell>
                 <TableCell className="py-4">
-                  <WarningOutcomeBadge outcome={warning.outcome} />
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <WarningOutcomeBadge outcome={warning.outcome} />
+                    {warning.door_open && <DoorOpenTag />}
+                  </span>
                 </TableCell>
                 <TableCell className="py-4 text-xs font-semibold text-slate-700">
                   {warning.outcome === null

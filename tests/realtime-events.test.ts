@@ -16,6 +16,7 @@ const issued = {
   temperature_celsius: 6,
   slope_celsius_per_minute: 0.5,
   predicted_excursion_at: "2026-12-01T08:04:00Z",
+  door_open: true,
   product_name: "Fresh milk",
   gtin: "08930001000011",
 };

@@ -1,4 +1,5 @@
 export {
+  DoorOpenTag,
   ShelfLifeBadge,
   WarningOutcomeBadge,
 } from "./components/badges";
