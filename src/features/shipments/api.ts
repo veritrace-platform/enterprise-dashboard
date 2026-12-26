@@ -122,15 +122,21 @@ export async function recallShipmentLot(lotId: string, reason: string) {
   );
 }
 
+export interface ReadingQuery {
+  resolution?: "raw" | "1m" | "15m";
+  from?: string;
+  to?: string;
+}
+
 export async function fetchShipmentReadings(
   sscc: string,
-  resolution: "raw" | "1m" | "15m" = "raw",
+  query: ReadingQuery = {},
 ) {
   return unwrap(
     await apiClient.GET("/api/v1/telemetry/shipments/{sscc}/readings", {
       params: {
         path: { sscc },
-        query: { resolution },
+        query,
       },
     }),
   );

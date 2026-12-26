@@ -32,6 +32,9 @@ import {
   useProductDetailQuery,
   useUpdateProductMutation,
 } from "../queries";
+import { parseShelfLifeQ10 } from "../shelf-life";
+
+const DEFAULT_Q10 = 3;
 
 export function ProductFormView({
   mode,
@@ -61,6 +64,7 @@ export function ProductFormView({
   const [description, setDescription] = useState("");
   const [minTemp, setMinTemp] = useState("2");
   const [maxTemp, setMaxTemp] = useState("8");
+  const [q10, setQ10] = useState(String(DEFAULT_Q10));
   const [isActive, setIsActive] = useState(true);
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -75,6 +79,7 @@ export function ProductFormView({
       setDescription(product.description ?? "");
       setMinTemp(String(product.min_temp_celsius));
       setMaxTemp(String(product.max_temp_celsius));
+      setQ10(String(product.shelf_life_q10));
       setIsActive(product.is_active);
     }
   }, [mode, product]);
@@ -162,7 +167,12 @@ export function ProductFormView({
       nextErrors.max_temp_celsius = t("form.tempOrderError");
     }
 
-    if (Object.keys(nextErrors).length > 0) {
+    const parsedQ10 = parseShelfLifeQ10(q10);
+    if (parsedQ10 === null) {
+      nextErrors.shelf_life_q10 = t("form.q10Error");
+    }
+
+    if (parsedQ10 === null || Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
       return;
     }
@@ -175,6 +185,7 @@ export function ProductFormView({
           description: description.trim() ? description.trim() : null,
           min_temp_celsius: Number(parsedMin.toFixed(2)),
           max_temp_celsius: Number(parsedMax.toFixed(2)),
+          shelf_life_q10: parsedQ10,
         });
         router.push(`/catalog/products/${created.id}`);
       } else if (productId) {
@@ -183,6 +194,7 @@ export function ProductFormView({
           description: description.trim() ? description.trim() : null,
           min_temp_celsius: Number(parsedMin.toFixed(2)),
           max_temp_celsius: Number(parsedMax.toFixed(2)),
+          shelf_life_q10: parsedQ10,
           is_active: isActive,
         });
         setSavedNotice(true);
@@ -382,6 +394,37 @@ export function ProductFormView({
                   </p>
                 )}
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor={`${baseId}-q10`}
+                className="text-xs font-bold text-slate-700"
+              >
+                {t("form.q10")}
+              </label>
+              <Input
+                id={`${baseId}-q10`}
+                type="text"
+                inputMode="decimal"
+                value={q10}
+                onChange={(e) => setQ10(e.target.value)}
+                className="h-10 rounded-xl font-mono text-xs font-bold sm:max-w-40"
+                aria-invalid={Boolean(fieldErrors.shelf_life_q10)}
+                aria-describedby={`${baseId}-q10-hint`}
+              />
+              <p
+                id={`${baseId}-q10-hint`}
+                className="text-[11px] font-medium text-slate-500"
+              >
+                {t("form.q10Hint")}
+                {mode === "edit" && ` ${t("form.q10UpdateNote")}`}
+              </p>
+              {fieldErrors.shelf_life_q10 && (
+                <p className="text-xs font-semibold text-rose-600">
+                  {fieldErrors.shelf_life_q10}
+                </p>
+              )}
             </div>
 
             {mode === "edit" && (

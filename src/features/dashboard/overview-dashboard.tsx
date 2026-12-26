@@ -32,6 +32,12 @@ import {
 } from "@/components/ui/table";
 import { useIncidentsQuery } from "@/features/alerts";
 import {
+  ForecastQualityCard,
+  OpenWarningsCard,
+  useOpenWarningsQuery,
+  useWarningPerformanceQuery,
+} from "@/features/cold-chain";
+import {
   formatShipmentCode,
   useShipmentSummaryQuery,
   useShipmentsQuery,
@@ -77,12 +83,16 @@ export function OverviewDashboard() {
     enabled: Boolean(user),
   });
 
+  const openWarningsQuery = useOpenWarningsQuery(Boolean(user));
+  const performanceQuery = useWarningPerformanceQuery(Boolean(user));
+
   const createPerm = canCreateShipment(user);
   const canLot = canCommissionLot(user);
   const summary = summaryQuery.data;
   const incidentCounts = incidentsSummaryQuery.data;
   const recentItems = recentShipmentsQuery.data?.items ?? [];
   const openBreaches = openBreachesQuery.data?.items ?? [];
+  const openWarnings = openWarningsQuery.data?.items ?? [];
   const recentRecalls = recalledShipmentsQuery.data?.items ?? [];
 
   const createdCount = summary?.created ?? 0;
@@ -133,7 +143,9 @@ export function OverviewDashboard() {
     summaryQuery.isFetching ||
     recentShipmentsQuery.isFetching ||
     openBreachesQuery.isFetching ||
-    incidentsSummaryQuery.isFetching;
+    incidentsSummaryQuery.isFetching ||
+    openWarningsQuery.isFetching ||
+    performanceQuery.isFetching;
 
   function refreshAll() {
     void summaryQuery.refetch();
@@ -141,6 +153,8 @@ export function OverviewDashboard() {
     void recalledShipmentsQuery.refetch();
     void openBreachesQuery.refetch();
     void incidentsSummaryQuery.refetch();
+    void openWarningsQuery.refetch();
+    void performanceQuery.refetch();
   }
 
   return (
@@ -204,8 +218,8 @@ export function OverviewDashboard() {
         </div>
       </header>
 
-      {/* 6 Control Tower KPI Cards */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+      {/* Control Tower KPI Cards */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-7">
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
             {t("totalCreated")}
@@ -275,6 +289,18 @@ export function OverviewDashboard() {
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
             Xác nhận trong 24h qua
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="text-xs font-semibold text-slate-500">
+            {t("openWarnings")}
+          </div>
+          <div className="mt-1.5 font-mono text-2xl font-extrabold text-amber-700">
+            {formatQuantity(openWarnings.length, locale)}
+          </div>
+          <div className="mt-1 text-[11px] font-medium text-slate-400">
+            {t("openWarningsHint")}
           </div>
         </div>
       </div>
@@ -441,6 +467,11 @@ export function OverviewDashboard() {
             </Link>
           </div>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <OpenWarningsCard warnings={openWarnings} />
+        <ForecastQualityCard performance={performanceQuery.data} />
       </div>
 
       {/* 2-Column Live Breaches & Recent Recalls */}

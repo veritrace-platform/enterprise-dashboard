@@ -49,19 +49,11 @@ type UiStatusTab =
   | "CANCELLED"
   | "RECALLED";
 
-const PARTY_OPTIONS: readonly ParticipantRole[] = [
-  "OWNER",
-  "CARRIER",
-  "CONSIGNEE",
-  "INSPECTOR",
-];
-
 export function ShipmentListView() {
   const { user } = useSession();
   const locale = useLocale();
   const t = useTranslations("shipments");
   const tStatus = useTranslations("status");
-  const tParty = useTranslations("party");
 
   const [uiStatusTab, setUiStatusTab] = useState<UiStatusTab>("ALL");
   const [partyFilter, setPartyFilter] = useState<string>("ALL");

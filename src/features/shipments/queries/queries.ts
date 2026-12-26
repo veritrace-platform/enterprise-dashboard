@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { invalidateShipmentQueries, queryKeys } from "@/lib/api/query-client";
 import {
   assignShipmentCarrier,
@@ -18,6 +23,7 @@ import {
   fetchShipmentSummary,
   fetchShipments,
   issueShipmentPickupCode,
+  type ReadingQuery,
   recallShipmentLot,
 } from "../api";
 import type {
@@ -63,13 +69,17 @@ export function useShipmentEventsQuery(shipmentId: string, enabled = true) {
 
 export function useShipmentReadingsQuery(
   sscc: string | undefined,
-  resolution: "raw" | "1m" | "15m" = "raw",
+  query: ReadingQuery = {},
   enabled = true,
+  refetchInterval: number | false = false,
 ) {
   return useQuery({
-    queryKey: queryKeys.telemetry.readings(sscc ?? "", { resolution }),
-    queryFn: () => fetchShipmentReadings(sscc ?? "", resolution),
+    queryKey: queryKeys.telemetry.readings(sscc ?? "", query),
+    queryFn: () => fetchShipmentReadings(sscc ?? "", query),
     enabled: Boolean(sscc) && enabled,
+    // A new window keeps the chart on screen until its readings arrive.
+    placeholderData: keepPreviousData,
+    refetchInterval,
   });
 }
 

@@ -14,7 +14,6 @@ import {
   Link2,
   LocateFixed,
   MapPin,
-  Navigation,
   PackageCheck,
   Printer,
   QrCode,
@@ -60,7 +59,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TemperatureChart } from "@/features/cold-chain";
 import { Link, useRouter } from "@/i18n/navigation";
 import { type ApiProblem, isApiError } from "@/lib/api/errors";
 import {
@@ -77,13 +75,13 @@ import {
   type ParticipantRole,
 } from "@/lib/auth/permission";
 import { formatSscc, parseAndValidateSscc } from "@/lib/gs1/sscc";
-import type { NotificationReading } from "@/lib/realtime/events";
 import { cn } from "@/lib/utils";
 import {
   formatDateTime,
   formatQuantity,
   formatTemperature,
 } from "@/utils/format";
+import { distanceKm } from "@/utils/geo";
 import { lookupDirectoryTenant } from "../api";
 import {
   useActiveDriversQuery,
@@ -95,8 +93,6 @@ import {
   useRecallShipmentLotMutation,
   useShipmentDetailQuery,
   useShipmentEventsQuery,
-  useShipmentIncidentsQuery,
-  useShipmentReadingsQuery,
   useVerifyShipmentIntegrityMutation,
 } from "../queries/queries";
 import { formatShipmentCode } from "../shipment-code";
@@ -105,9 +101,14 @@ import type {
   Integrity,
   PickupCode,
   Position,
-  Reading,
   ShipmentEvent,
 } from "../types";
+import { useShipmentMonitoring } from "../use-shipment-monitoring";
+import {
+  ShipmentExposureCard,
+  ShipmentRouteCard,
+  ShipmentTemperatureCard,
+} from "./shipment-monitoring";
 
 const carrierSchema = z.object({
   carrierTenantCode: z.string().trim().min(2).max(32),
@@ -123,26 +124,6 @@ const reasonSchema = z.object({
 
 type ActiveDialog = "delivery" | "cancel" | "recall" | null;
 type DetailStep = "2" | "3" | "4";
-
-function computeHaversineKm(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number,
-): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const R = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Number((R * c).toFixed(1));
-}
 
 function getEventDisplayTitle(eventType: string): string {
   switch (eventType) {
@@ -185,7 +166,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
 }
 
 function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
-  const { user, subscribeTelemetry } = useSession();
+  const { user } = useSession();
   const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -201,7 +182,6 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
   const recallInputId = useId();
 
   const [manualStep, setManualStep] = useState<DetailStep | null>(null);
-  const [resolution, setResolution] = useState<"raw" | "1m" | "15m">("raw");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const barcodeCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -209,15 +189,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
   const shipment = detailQuery.data;
 
   const eventsQuery = useShipmentEventsQuery(shipmentId, Boolean(shipment));
-  const readingsQuery = useShipmentReadingsQuery(
-    shipment?.sscc,
-    resolution,
-    Boolean(shipment),
-  );
-  const incidentsQuery = useShipmentIncidentsQuery(
-    shipment?.sscc,
-    Boolean(shipment),
-  );
+  const monitoring = useShipmentMonitoring(shipment);
 
   const assignCarrierPerm = shipment
     ? canAssignCarrier(user, shipment)
@@ -295,7 +267,6 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
   const [integrityResult, setIntegrityResult] = useState<Integrity | null>(
     null,
   );
-  const [liveReadings, setLiveReadings] = useState<NotificationReading[]>([]);
 
   // Determine active step from role, URL query param, manual selection, or shipment status
   const urlStep = searchParams.get("step");
@@ -348,18 +319,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
     }
   }, [selectedDriverId, shipment?.assigned_driver_id]);
 
-  const shipmentStatus = shipment?.status;
   const shipmentSscc = shipment?.sscc;
-
-  // Subscribe to real-time telemetry while IN_TRANSIT
-  useEffect(() => {
-    if (shipmentStatus !== "IN_TRANSIT" || !shipmentSscc) {
-      return;
-    }
-    return subscribeTelemetry(shipmentSscc, (reading) => {
-      setLiveReadings((prev) => [...prev.slice(-119), reading]);
-    });
-  }, [shipmentSscc, shipmentStatus, subscribeTelemetry]);
 
   // Render GS1-128 Barcode on Step 3 voucher canvas
   useEffect(() => {
@@ -621,27 +581,6 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
     }
   }
 
-  const baseReadings = (readingsQuery.data?.items ?? []) as Array<
-    Reading & { avg_temperature_celsius?: number; bucket?: string }
-  >;
-
-  const combinedReadings = useMemo(() => {
-    const mappedBase = baseReadings.map((r) => ({
-      recorded_at: r.recorded_at ?? r.bucket ?? new Date().toISOString(),
-      temperature_celsius:
-        typeof r.temperature_celsius === "number"
-          ? r.temperature_celsius
-          : (r.avg_temperature_celsius ?? 0),
-      device_id: r.device_id ?? "PROBE",
-    }));
-    const mappedLive = liveReadings.map((r) => ({
-      recorded_at: r.recorded_at,
-      temperature_celsius: r.temperature_celsius,
-      device_id: r.device_id,
-    }));
-    return [...mappedBase, ...mappedLive].slice(-40);
-  }, [baseReadings, liveReadings]);
-
   if (detailQuery.isLoading) {
     return (
       <div className="space-y-4">
@@ -674,18 +613,9 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
   }
 
   const events = eventsQuery.data?.items ?? [];
-  const incidents = incidentsQuery.data?.items ?? [];
-  const openIncidentsCount = incidents.filter(
-    (inc) => inc.ended_at === null,
-  ).length;
 
   const shortShipmentCode = formatShipmentCode(shipment);
-  const distanceKm = computeHaversineKm(
-    shipment.origin.latitude,
-    shipment.origin.longitude,
-    shipment.destination.latitude,
-    shipment.destination.longitude,
-  );
+  const routeKm = distanceKm(shipment.origin, shipment.destination).toFixed(1);
 
   const ownerParticipant = shipment.participants.find(
     (p) => p.role === "OWNER",
@@ -714,13 +644,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
 
   const minTemp = shipment.product.min_temp_celsius;
   const maxTemp = shipment.product.max_temp_celsius;
-  const latestReading =
-    combinedReadings.length > 0
-      ? combinedReadings[combinedReadings.length - 1]
-      : null;
-  const currentTemp = latestReading
-    ? Number(latestReading.temperature_celsius.toFixed(1))
-    : null;
+  const currentTemp = monitoring.latestCelsius;
   const isTempSafe =
     currentTemp === null || (currentTemp >= minTemp && currentTemp <= maxTemp);
 
@@ -1227,7 +1151,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   </div>
                 </div>
                 <div className="border-t border-slate-200/70 pt-1.5 font-mono text-[11px] font-bold text-slate-500">
-                  Khoảng cách: {distanceKm} KM
+                  Khoảng cách: {routeKm} KM
                 </div>
               </div>
             </div>
@@ -2625,221 +2549,33 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   </div>
                 )}
               </div>
+              <ShipmentRouteCard
+                shipment={shipment}
+                events={events}
+                monitoring={monitoring}
+              />
             </div>
 
             {/* Right Column (5 cols): Tuyến Đường Vận Chuyển & Biểu Đồ Nhiệt Độ */}
             <aside className="space-y-5 lg:col-span-5">
-              {/* Card 1: Tuyến Đường Vận Chuyển */}
-              <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-                  <Navigation className="size-4 text-[#2563EB]" />
-                  <span>Tuyến Đường Vận Chuyển</span>
-                </div>
-
-                {/* Route Corridor Visual Map */}
-                <div className="relative mt-3.5 h-52 overflow-hidden rounded-xl border border-slate-200 bg-[#E2E8F0]">
-                  <svg
-                    viewBox="0 0 400 200"
-                    className="size-full"
-                    aria-label="Route corridor map"
-                  >
-                    <defs>
-                      <pattern
-                        id="corridor-grid"
-                        width="32"
-                        height="32"
-                        patternUnits="userSpaceOnUse"
-                      >
-                        <path
-                          d="M 32 0 L 0 0 0 32"
-                          fill="none"
-                          stroke="#CBD5E1"
-                          strokeWidth="0.7"
-                        />
-                      </pattern>
-                    </defs>
-                    <rect width="400" height="200" fill="url(#corridor-grid)" />
-                    {/* Route Curve */}
-                    <path
-                      d="M 60 140 Q 200 75 340 65"
-                      fill="none"
-                      stroke="#2563EB"
-                      strokeWidth="3.5"
-                      strokeDasharray={
-                        shipment.status === "DELIVERED" ? "none" : "6 4"
-                      }
-                    />
-                    {/* Origin Node */}
-                    <circle
-                      cx="60"
-                      cy="140"
-                      r="7"
-                      fill="#FFFFFF"
-                      stroke="#2563EB"
-                      strokeWidth="3"
-                    />
-                    {/* Current Vehicle Node when IN_TRANSIT */}
-                    {shipment.status === "IN_TRANSIT" && (
-                      <g>
-                        <circle
-                          cx="210"
-                          cy="95"
-                          r="14"
-                          fill="#2563EB"
-                          fillOpacity="0.2"
-                        />
-                        <circle
-                          cx="210"
-                          cy="95"
-                          r="6"
-                          fill="#2563EB"
-                          stroke="#FFFFFF"
-                          strokeWidth="2"
-                        />
-                      </g>
-                    )}
-                    {/* Destination Geofence & Node */}
-                    <circle
-                      cx="340"
-                      cy="65"
-                      r="20"
-                      fill="#2563EB"
-                      fillOpacity="0.12"
-                      stroke="#2563EB"
-                      strokeDasharray="3 3"
-                    />
-                    <circle
-                      cx="340"
-                      cy="65"
-                      r="7"
-                      fill={
-                        shipment.status === "DELIVERED" ? "#10B981" : "#2563EB"
-                      }
-                      stroke="#FFFFFF"
-                      strokeWidth="2.5"
-                    />
-                  </svg>
-
-                  {/* Top Overlay Pills */}
-                  <div className="absolute top-3 right-3 left-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-800 shadow-xs">
-                      <span className="size-2 rounded-full bg-[#2563EB]" />
-                      <span>
-                        {shipment.origin.latitude.toFixed(4)},{" "}
-                        {shipment.origin.longitude.toFixed(4)}
-                      </span>
-                    </span>
-                    <span className="rounded-lg bg-white/95 px-2.5 py-1 font-mono text-[11px] font-bold text-[#2563EB] shadow-xs">
-                      {tStatus(shipment.status)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Route Progress Bar */}
-                <div className="mt-4 space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800">
-                      {shipment.origin.name} (Điểm đi)
-                    </span>
-                    <span className="font-mono font-bold text-[#2563EB]">
-                      {shipment.status === "DELIVERED"
-                        ? "100% Đã giao"
-                        : shipment.status === "IN_TRANSIT"
-                          ? "100% Đã rời kho"
-                          : "Chờ xuất kho"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-500">
-                    <span>→ {shipment.destination.name} (Điểm đến)</span>
-                    <span className="font-mono font-semibold">
-                      Khoảng cách: {distanceKm} km
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 2: Geo-fence Điểm Đích & Biểu Đồ Nhiệt Độ */}
-              <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="flex items-center gap-1.5 font-bold text-slate-700">
-                    <MapPin className="size-3.5 text-[#2563EB]" />
-                    <span>
-                      Geo-fence Điểm Đích ({shipment.destination.name})
-                    </span>
-                  </span>
-                  <span className="font-mono font-bold text-[#2563EB]">
-                    Bán kính {shipment.destination.geo_fence_radius_meters}m
-                  </span>
-                </div>
-
-                <div className="border-t border-slate-100 pt-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                      BIỂU ĐỒ NHIỆT ĐỘ LẠNH THÙNG XE
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {(["raw", "1m", "15m"] as const).map((res) => (
-                        <button
-                          key={res}
-                          type="button"
-                          onClick={() => setResolution(res)}
-                          className={cn(
-                            "cursor-pointer rounded px-1.5 py-0.5 font-mono text-[10px] font-bold",
-                            resolution === res
-                              ? "bg-[#0F172A] text-white"
-                              : "bg-slate-100 text-slate-500",
-                          )}
-                        >
-                          {res}
-                        </button>
-                      ))}
-                      <span
-                        className={cn(
-                          "rounded px-2 py-0.5 text-[10px] font-bold",
-                          openIncidentsCount === 0
-                            ? "bg-blue-50 text-[#2563EB]"
-                            : "bg-rose-50 text-rose-600",
-                        )}
-                      >
-                        {openIncidentsCount === 0
-                          ? "Ổn định"
-                          : `${openIncidentsCount} Vi phạm`}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* ECharts Temperature Line Chart */}
-                  {combinedReadings.length === 0 ? (
-                    <div className="my-4 rounded-xl border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">
-                      Chưa có bản ghi cảm biến nhiệt độ cho SSCC này.
-                    </div>
-                  ) : (
-                    <div className="my-3">
-                      <TemperatureChart
-                        readings={combinedReadings}
-                        minTemp={minTemp}
-                        maxTemp={maxTemp}
-                        incidents={incidents}
-                        height={180}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Emergency Recall / Cancel Button */}
-                {(recallPerm.allowed || cancelPerm.allowed) && (
-                  <Button
-                    type="button"
-                    onClick={() =>
-                      openDialog(recallPerm.allowed ? "recall" : "cancel")
-                    }
-                    className="mt-2 h-11 w-full gap-2 rounded-xl bg-rose-700 text-xs font-extrabold text-white hover:bg-rose-800"
-                  >
-                    <AlertTriangle className="size-4" />
-                    <span>Báo Cáo Thu Hồi / Hủy Chuyến Khẩn Cấp</span>
-                  </Button>
-                )}
-              </div>
+              <ShipmentTemperatureCard
+                shipment={shipment}
+                monitoring={monitoring}
+              />
+              <ShipmentExposureCard monitoring={monitoring} />
+              {/* Emergency Recall / Cancel Button */}
+              {(recallPerm.allowed || cancelPerm.allowed) && (
+                <Button
+                  type="button"
+                  onClick={() =>
+                    openDialog(recallPerm.allowed ? "recall" : "cancel")
+                  }
+                  className="mt-2 h-11 w-full gap-2 rounded-xl bg-rose-700 text-xs font-extrabold text-white hover:bg-rose-800"
+                >
+                  <AlertTriangle className="size-4" />
+                  <span>Báo Cáo Thu Hồi / Hủy Chuyến Khẩn Cấp</span>
+                </Button>
+              )}
             </aside>
           </div>
         </div>
