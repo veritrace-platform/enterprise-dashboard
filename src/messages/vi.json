@@ -624,6 +624,7 @@
       "breachStretch": "Đoạn vượt ngưỡng nhiệt",
       "directDistance": "Đường chim bay",
       "travelled": "Đã đi",
+      "travelledLately": "Đã đi (chặng gần đây)",
       "toDestination": "Còn cách đích"
     },
     "list": {
