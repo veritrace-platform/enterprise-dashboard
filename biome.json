@@ -6,6 +6,8 @@
       "!node_modules",
       "!.next",
       "!public",
+      "!**/*.md",
+      "!.pnpm-store",
       "!coverage",
       "!playwright-report",
       "!test-results",

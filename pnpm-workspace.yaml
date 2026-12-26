@@ -1,4 +1,9 @@
 allowBuilds:
-  '@parcel/watcher': true
-  '@swc/core': true
+  "@parcel/watcher": true
+  "@swc/core": true
   msw: true
+# Security fixes for transitive dependencies whose parents still accept vulnerable versions.
+overrides:
+  "semver@6": "^6.3.2"
+  "semver@7": "^7.8.6"
+  "vite@8": "^8.3.7"
