@@ -35,14 +35,14 @@
     "connecting": "Đang kết nối...",
     "reconnecting": "Đang kết nối lại...",
     "disconnected": "Mất kết nối",
-    "openBreaches": "{count} vi phạm đang mở",
     "breachToastTitle": "Cảnh báo vi phạm nhiệt độ",
     "breachToastBody": "{product} ({sscc}): {temp} °C",
     "recallModalTitle": "Khẩn cấp: Lô vận chuyển bị thu hồi",
     "recallModalDescription": "Lô vận chuyển này đã bị thu hồi và khóa mọi thao tác vận hành.",
     "recallReason": "Lý do thu hồi",
     "acknowledgeRecall": "Tôi đã nắm thông tin",
-    "viewShipment": "Xem lô vận chuyển"
+    "viewShipment": "Xem lô vận chuyển",
+    "openAlerts": "{breaches} vi phạm và {warnings} cảnh báo sớm đang mở"
   },
   "auth": {
     "loginTitle": "Đăng nhập hệ thống",
@@ -237,7 +237,9 @@
     "viewAllAlerts": "Trung tâm cảnh báo",
     "noOpenBreaches": "Không có vi phạm nhiệt độ nào đang mở.",
     "recentRecalls": "Thu hồi gần đây",
-    "noRecentRecalls": "Không có lô vận chuyển nào bị thu hồi."
+    "noRecentRecalls": "Không có lô vận chuyển nào bị thu hồi.",
+    "openWarnings": "Cảnh báo sớm",
+    "openWarningsHint": "Có thể vượt ngưỡng"
   },
   "shipments": {
     "title": "Lô vận chuyển",
@@ -362,6 +364,21 @@
       "tempRange": "Bảo quản",
       "from": "Từ ( Điểm đi )",
       "to": "Đến ( Điểm đến )"
+    },
+    "route": {
+      "title": "Hành trình thực tế",
+      "map": "Bản đồ hành trình",
+      "origin": "Điểm đi",
+      "destination": "Điểm đến",
+      "checkpoint": "Trạm trung chuyển",
+      "current": "Vị trí hiện tại",
+      "last": "Vị trí cuối cùng",
+      "positionAt": "Vị trí GPS lúc {time}",
+      "noPosition": "Chưa có vị trí GPS",
+      "breachStretch": "Đoạn vượt ngưỡng nhiệt",
+      "directDistance": "Đường chim bay",
+      "travelled": "Đã đi",
+      "toDestination": "Còn cách đích"
     }
   },
   "users": {
@@ -473,7 +490,11 @@
       "tempOrderError": "Nhiệt độ tối đa phải lớn hơn nhiệt độ tối thiểu.",
       "isActive": "Sản phẩm đang hoạt động (cho phép khởi tạo lô mới)",
       "tempUpdateNote": "Ngưỡng nhiệt mới chỉ áp dụng cho các lô sản xuất khởi tạo sau thời điểm này.",
-      "createSubmit": "Tạo sản phẩm"
+      "createSubmit": "Tạo sản phẩm",
+      "q10": "Hệ số Q10 hạn dùng",
+      "q10Hint": "Hàng hỏng nhanh hơn bao nhiêu lần khi nóng thêm 10 °C trên ngưỡng tối đa. Từ 1 đến 10, tối đa hai chữ số thập phân.",
+      "q10UpdateNote": "Q10 mới chỉ áp dụng cho các lô khởi tạo sau thời điểm này.",
+      "q10Error": "Nhập số từ 1 đến 10, tối đa hai chữ số thập phân."
     }
   },
   "locations": {
@@ -608,30 +629,177 @@
   },
   "alerts": {
     "title": "Trung tâm cảnh báo",
-    "subtitle": "Theo dõi vi phạm nhiệt độ chuỗi lạnh và thông báo thu hồi",
+    "subtitle": "Vi phạm nhiệt độ, cảnh báo sớm, hạn dùng và thu hồi của mọi lô vận chuyển",
     "openCount": "Vi phạm đang mở",
-    "last24hCount": "Xác nhận (24h qua)",
+    "last24hCount": "Vi phạm 24 giờ qua",
     "recalledCount": "Lô vận chuyển bị thu hồi",
-    "tabs": {
-      "all": "Tất cả sự cố",
-      "open": "Đang mở",
-      "resolved": "Đã kết thúc"
-    },
-    "incidentsTitle": "Sự cố vi phạm nhiệt độ chuỗi lạnh",
-    "emptyIncidents": "Không có sự cố nhiệt độ nào phù hợp bộ lọc.",
-    "viewShipment": "Xem vận đơn",
+    "incidentsTitle": "Vi phạm nhiệt độ",
+    "emptyIncidents": "Không có vi phạm nào phù hợp bộ lọc.",
+    "viewShipment": "Xem lô",
     "previous": "Trang trước",
     "next": "Trang sau",
-    "recallsTitle": "Danh sách lô vận chuyển bị thu hồi",
+    "recallsTitle": "Lô vận chuyển bị thu hồi",
     "emptyRecalls": "Không có lô vận chuyển nào bị thu hồi.",
+    "refresh": "Làm mới",
+    "openCountHint": "Ngoài ngưỡng liên tục hơn 30 giây",
+    "last24hCountHint": "Đã được xác nhận",
+    "openWarningCount": "Cảnh báo sớm đang mở",
+    "openWarningCountHint": "Dự kiến vượt ngưỡng trong 10 phút",
+    "recalledCountHint": "Khóa mọi thao tác",
+    "tabs": {
+      "incidents": "Vi phạm",
+      "warnings": "Cảnh báo sớm",
+      "shelfLife": "Hạn dùng",
+      "recalls": "Thu hồi"
+    },
+    "filters": {
+      "all": "Tất cả",
+      "open": "Đang mở",
+      "resolved": "Đã kết thúc",
+      "closed": "Đã đóng"
+    },
+    "searchPlaceholder": "Tìm theo SSCC, số lô hoặc sản phẩm trong trang này",
+    "sensor": "Cảm biến {device}",
+    "incidentsSubtitle": "Mỗi vi phạm kèm mã băm để đối chiếu",
+    "warningsTitle": "Cảnh báo sớm",
+    "warningsSubtitle": "Xu hướng nhiệt độ cho thấy hàng sẽ vượt ngưỡng trong 10 phút",
+    "emptyWarnings": "Không có cảnh báo sớm nào phù hợp bộ lọc.",
+    "forecastBound": "Hướng tới ngưỡng {bound}",
+    "shelfLifeTitle": "Cảnh báo hạn dùng",
+    "shelfLifeSubtitle": "Số liệu tại thời điểm trạng thái hạn dùng xấu đi",
+    "emptyShelfLife": "Không có cảnh báo hạn dùng nào phù hợp bộ lọc.",
+    "recallsSubtitle": "Mọi thao tác trên các lô này đã bị khóa",
     "columns": {
-      "productLot": "Sản phẩm & Lô",
+      "shipment": "SSCC-18",
+      "productLot": "Sản phẩm và lô",
       "state": "Trạng thái",
+      "outcome": "Kết quả",
       "temperature": "Nhiệt độ cực trị",
       "bounds": "Ngưỡng cho phép",
+      "forecast": "Dự báo",
+      "leadTime": "Báo trước",
+      "shelfLifeLoss": "Hạn dùng đã mất",
+      "expiration": "Hạn ước tính",
       "startedAt": "Bắt đầu",
+      "issuedAt": "Phát lúc",
+      "assessedAt": "Đánh giá lúc",
       "route": "Hành trình",
       "actions": "Thao tác"
+    }
+  },
+  "coldChain": {
+    "duration": {
+      "hoursMinutes": "{hours} giờ {minutes} phút",
+      "minutesSeconds": "{minutes} phút {seconds} giây",
+      "seconds": "{seconds} giây",
+      "hours": "{hours} giờ",
+      "minutes": "{minutes} phút"
+    },
+    "trend": {
+      "rising": "tăng {slope} °C/phút",
+      "falling": "giảm {slope} °C/phút"
+    },
+    "expectation": {
+      "inMinutes": "Dự kiến chạm {bound} sau {minutes} phút",
+      "now": "Dự kiến chạm {bound} ngay bây giờ"
+    },
+    "outcome": {
+      "OPEN": "Đang mở",
+      "BREACHED": "Đã xảy ra vi phạm",
+      "CLEARED": "Đã hết nguy cơ",
+      "INCONCLUSIVE": "Không kết luận"
+    },
+    "outcomeWithLead": "Đã xảy ra vi phạm, báo trước {duration}",
+    "shelfLifeStatus": {
+      "INTACT": "Còn nguyên",
+      "REDUCED": "Bị rút ngắn",
+      "EXPIRED": "Hết hạn ước tính"
+    },
+    "chart": {
+      "title": "Nhiệt độ trong xe",
+      "temperature": "Nhiệt độ",
+      "forecast": "Dự báo",
+      "warnings": "Cảnh báo sớm",
+      "breach": "Vi phạm",
+      "predictedExcursion": "Dự kiến chạm {bound} lúc {time}",
+      "closedWarning": "Cảnh báo sớm: {outcome}",
+      "lowest": "Thấp nhất",
+      "average": "Trung bình",
+      "highest": "Cao nhất",
+      "outOfRange": "Ngoài ngưỡng",
+      "readingCount": "{count, number} lần đo",
+      "ariaLabel": "Biểu đồ nhiệt độ từ {min} đến {max}, ngưỡng cho phép {lower} đến {upper}",
+      "empty": "Chưa có dữ liệu cảm biến cho lô vận chuyển này.",
+      "stable": "Ổn định",
+      "warningOpen": "Có cảnh báo sớm",
+      "breachCount": "{count} vi phạm",
+      "resolution": "Độ phân giải",
+      "resolutions": {
+        "raw": "1 giờ",
+        "1m": "1 ngày",
+        "15m": "7 ngày"
+      }
+    },
+    "exposure": {
+      "title": "Phơi nhiệt và hạn dùng",
+      "monitoringEnded": "Đã kết thúc giám sát",
+      "assessedAt": "Tính đến {time}",
+      "mean": "Nhiệt độ trung bình",
+      "meanKinetic": "Nhiệt độ động học trung bình (MKT)",
+      "meanKineticHint": "Một mức nhiệt duy nhất có tác động lên hàng tương đương cả hành trình",
+      "range": "Thấp nhất – cao nhất",
+      "aboveMax": "Thời gian trên {bound}",
+      "belowMin": "Thời gian dưới {bound}",
+      "degreeMinutes": "{value} °C·phút",
+      "covered": "Thời gian có dữ liệu",
+      "uncovered": "mất dữ liệu {duration}",
+      "estimatedExpiration": "Hạn dùng ước tính",
+      "labelExpiration": "Hạn trên nhãn: {date}",
+      "loss": "Hạn dùng đã mất",
+      "lossValue": "{hours} giờ ({percent}%)",
+      "remaining": "Còn lại",
+      "remainingValue": "{days} ngày {hours} giờ",
+      "remainingNone": "Đã hết hạn dùng ước tính",
+      "q10Note": "Hàng già nhanh hơn {q10} lần cho mỗi 10 °C vượt trên {bound} (Q10 = {q10})."
+    },
+    "shipmentWarnings": {
+      "openDetail": "Đang {trend}, {temperature} lúc {time}. Kiểm tra máy lạnh trước khi hàng vượt ngưỡng.",
+      "history": "Cảnh báo sớm đã đóng ({count})",
+      "historyItem": "{time} · ngưỡng {bound}",
+      "leadTime": "báo trước {duration}"
+    },
+    "openWarnings": {
+      "title": "Cảnh báo sớm đang mở",
+      "subtitle": "{count} lô vận chuyển có thể vượt ngưỡng trong 10 phút tới",
+      "viewAll": "Xem tất cả",
+      "empty": "Không có lô vận chuyển nào đang tiến tới ngưỡng nhiệt."
+    },
+    "quality": {
+      "title": "Chất lượng dự báo 7 ngày qua",
+      "subtitle": "{count} cảnh báo sớm đã phát",
+      "precision": "Độ chính xác",
+      "precisionHint": "{breached}/{concluded} cảnh báo dẫn tới vi phạm",
+      "recall": "Độ phủ",
+      "recallHint": "{warned}/{count} vi phạm được báo trước",
+      "leadTime": "Báo trước",
+      "leadTimeHint": "trung vị, tới lúc bắt đầu vi phạm",
+      "segments": {
+        "breached": "Đã vi phạm: {count}",
+        "cleared": "Đã hết nguy cơ: {count}",
+        "inconclusive": "Không kết luận: {count}",
+        "open": "Đang mở: {count}"
+      },
+      "note": "Cảnh báo hết nguy cơ có thể là sự cố đã được xử lý kịp, nên độ chính xác đo được là giới hạn dưới."
+    },
+    "toast": {
+      "warningTitle": "Cảnh báo sớm: {expectation}",
+      "warningBody": "{product} ({sscc}): {temperature}, đang {trend}",
+      "clearedTitle": "Đã hết nguy cơ vượt ngưỡng",
+      "clearedBody": "{sscc}: nhiệt độ không còn tiến về ngưỡng",
+      "reducedTitle": "Hạn dùng bị rút ngắn",
+      "reducedBody": "{sscc}: mất {hours} giờ, hạn ước tính {date}",
+      "expiredTitle": "Hết hạn dùng ước tính",
+      "expiredBody": "{sscc}: hàng đã hết hạn dùng ước tính"
     }
   }
 }

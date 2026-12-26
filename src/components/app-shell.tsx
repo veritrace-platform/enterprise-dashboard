@@ -23,7 +23,6 @@ import {
   ThermometerSnowflake,
   Truck,
   Users,
-  X,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -34,11 +33,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { CommandPalette } from "@/components/command-palette";
+import { RealtimeToasts } from "@/components/realtime-toasts";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -54,6 +55,7 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useOpenWarningsQuery } from "@/features/cold-chain";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { apiClient } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/errors";
@@ -72,11 +74,9 @@ import {
   subscribeAccessSession,
 } from "@/lib/auth/session";
 import { formatSscc } from "@/lib/gs1/sscc";
-import type {
-  NotificationBreachConfirmed,
-  NotificationRecall,
-} from "@/lib/realtime/events";
+import type { NotificationRecall } from "@/lib/realtime/events";
 import type { ReadingSubscriber } from "@/lib/realtime/subscriptions";
+import { realtimeToastReducer } from "@/lib/realtime/toasts";
 import { RealtimeClient, type RealtimeStatus } from "@/lib/realtime/websocket";
 import { cn } from "@/lib/utils";
 
@@ -103,11 +103,11 @@ const PUBLIC_PATHS = new Set(["/login", "/register"]);
 
 function SidebarNavigation({
   user,
-  openBreachCount,
+  openAlertCount,
   onNavigate,
 }: {
   user: SessionUser;
-  openBreachCount: number;
+  openAlertCount: number;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -341,9 +341,9 @@ function SidebarNavigation({
                   />
                   <span>Thu hồi khẩn cấp Recall</span>
                 </span>
-                {openBreachCount > 0 && (
+                {openAlertCount > 0 && (
                   <span className="rounded-full bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-700">
-                    {openBreachCount}
+                    {openAlertCount}
                   </span>
                 )}
               </Link>
@@ -477,7 +477,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const locale = useLocale();
   const queryClient = useQueryClient();
   const tNav = useTranslations("nav");
-  const tApp = useTranslations("app");
   const tAuth = useTranslations("auth");
   const tRole = useTranslations("role");
   const tRealtime = useTranslations("realtime");
@@ -492,9 +491,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isHydrating, setIsHydrating] = useState(true);
   const [realtimeStatus, setRealtimeStatus] =
     useState<RealtimeStatus>("disconnected");
-  const [breachToasts, setBreachToasts] = useState<
-    NotificationBreachConfirmed[]
-  >([]);
+  const [toasts, dispatchToast] = useReducer(realtimeToastReducer, []);
   const [pendingRecalls, setPendingRecalls] = useState<NotificationRecall[]>(
     [],
   );
@@ -544,9 +541,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     const client = new RealtimeClient(queryClient, {
       onStatusChange: setRealtimeStatus,
-      onBreachConfirmed: (breach) => {
-        setBreachToasts((prev) => [breach, ...prev].slice(0, 3));
-      },
+      onBreachConfirmed: (data) =>
+        dispatchToast({ type: "breachConfirmed", data }),
+      onWarningIssued: (data) => dispatchToast({ type: "warningIssued", data }),
+      onWarningClosed: (data) => dispatchToast({ type: "warningClosed", data }),
+      onShelfLifeReduced: (data) =>
+        dispatchToast({ type: "shelfLifeReduced", data }),
       onShipmentRecalled: (recall) => {
         const key = `${recall.recall_id}:${recall.shipment_id}`;
         if (acknowledgedRecallsRef.current.has(key)) {
@@ -599,7 +599,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     retry: false,
   });
 
+  const openWarningsQuery = useOpenWarningsQuery(
+    Boolean(user && canAccessDashboard(user) && !isPublicRoute),
+  );
+
+  const dismissToast = useCallback(
+    (id: string) => dispatchToast({ type: "dismiss", id }),
+    [],
+  );
+
   const openBreachCount = incidentSummaryQuery.data?.open_count ?? 0;
+  const openWarningCount = openWarningsQuery.data?.items.length ?? 0;
+  const openAlertCount = openBreachCount + openWarningCount;
+  const openAlertsLabel = tRealtime("openAlerts", {
+    breaches: openBreachCount,
+    warnings: openWarningCount,
+  });
 
   const contextValue = useMemo<SessionContextValue>(
     () => ({
@@ -691,7 +706,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <Suspense fallback={<div className="flex-1 px-3 py-4" />}>
-            <SidebarNavigation user={user} openBreachCount={openBreachCount} />
+            <SidebarNavigation user={user} openAlertCount={openAlertCount} />
           </Suspense>
 
           <div className="border-t border-slate-200/80 p-3.5">
@@ -733,7 +748,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Suspense fallback={<div className="flex-1 px-3 py-4" />}>
               <SidebarNavigation
                 user={user}
-                openBreachCount={openBreachCount}
+                openAlertCount={openAlertCount}
                 onNavigate={() => setMobileNavOpen(false)}
               />
             </Suspense>
@@ -817,15 +832,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   href="/alerts"
                   className="relative inline-flex size-9 items-center justify-center rounded-xl border border-transparent text-slate-600 transition-colors hover:border-slate-200 hover:bg-slate-50"
-                  aria-label={tRealtime("openBreaches", {
-                    count: openBreachCount,
-                  })}
-                  title={tRealtime("openBreaches", { count: openBreachCount })}
+                  aria-label={openAlertsLabel}
+                  title={openAlertsLabel}
                 >
                   <Bell className="size-4" aria-hidden="true" />
-                  {openBreachCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-extrabold text-white">
-                      {openBreachCount}
+                  {openAlertCount > 0 && (
+                    <span
+                      className={cn(
+                        "absolute -top-0.5 -right-0.5 inline-flex min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] font-extrabold text-white",
+                        openBreachCount > 0 ? "bg-rose-600" : "bg-amber-700",
+                      )}
+                    >
+                      {openAlertCount}
                     </span>
                   )}
                 </Link>
@@ -917,52 +935,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           user={user}
         />
 
-        {/* Floating Realtime Breach Toasts */}
-        {breachToasts.length > 0 && (
-          <div className="fixed right-4 bottom-4 z-40 flex w-full max-w-sm flex-col gap-2.5">
-            {breachToasts.map((toast) => (
-              <output
-                key={toast.incident_id}
-                className="flex items-start justify-between gap-3 rounded-2xl border border-rose-200 bg-white p-4 text-xs text-slate-900 shadow-xl ring-1 ring-rose-500/10"
-              >
-                <Link
-                  href={`/shipments/${toast.shipment_id}`}
-                  className="flex min-w-0 flex-1 items-start gap-3"
-                >
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
-                    <AlertTriangle className="size-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 space-y-1">
-                    <p className="font-extrabold text-rose-800">
-                      {tRealtime("breachToastTitle")}
-                    </p>
-                    <p className="leading-relaxed font-medium text-slate-600">
-                      {tRealtime("breachToastBody", {
-                        product: toast.product_name,
-                        sscc: formatSscc(toast.sscc),
-                        temp: toast.temperature_celsius.toFixed(1),
-                      })}
-                    </p>
-                  </div>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBreachToasts((prev) =>
-                      prev.filter(
-                        (item) => item.incident_id !== toast.incident_id,
-                      ),
-                    )
-                  }
-                  className="flex size-7 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                  aria-label={tApp("close")}
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
-              </output>
-            ))}
-          </div>
-        )}
+        <RealtimeToasts toasts={toasts} onDismiss={dismissToast} />
 
         {/* Emergency Recall AlertDialog */}
         {activeRecall && (

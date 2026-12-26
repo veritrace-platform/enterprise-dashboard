@@ -35,14 +35,14 @@
     "connecting": "Connecting...",
     "reconnecting": "Reconnecting...",
     "disconnected": "Offline",
-    "openBreaches": "{count} open breaches",
     "breachToastTitle": "Cold-chain breach confirmed",
     "breachToastBody": "{product} ({sscc}): {temp} °C",
     "recallModalTitle": "Emergency: Shipment Recalled",
     "recallModalDescription": "This shipment has been recalled and locked against all operational actions.",
     "recallReason": "Recall reason",
     "acknowledgeRecall": "Acknowledge recall",
-    "viewShipment": "View shipment"
+    "viewShipment": "View shipment",
+    "openAlerts": "{breaches, plural, one {# open breach} other {# open breaches}}, {warnings, plural, one {# early warning} other {# early warnings}}"
   },
   "auth": {
     "loginTitle": "Sign in to VeriTrace",
@@ -237,7 +237,9 @@
     "viewAllAlerts": "Alert center",
     "noOpenBreaches": "No open cold-chain breaches.",
     "recentRecalls": "Recent Recalls",
-    "noRecentRecalls": "No recalled shipments."
+    "noRecentRecalls": "No recalled shipments.",
+    "openWarnings": "Early warnings",
+    "openWarningsHint": "May leave the bounds"
   },
   "shipments": {
     "title": "Shipments",
@@ -362,6 +364,21 @@
       "tempRange": "Temperature",
       "from": "From (Origin)",
       "to": "To (Destination)"
+    },
+    "route": {
+      "title": "Actual journey",
+      "map": "Journey map",
+      "origin": "Origin",
+      "destination": "Destination",
+      "checkpoint": "Checkpoint",
+      "current": "Current position",
+      "last": "Last position",
+      "positionAt": "GPS position at {time}",
+      "noPosition": "No GPS position yet",
+      "breachStretch": "Out of temperature bounds",
+      "directDistance": "Straight line",
+      "travelled": "Travelled",
+      "toDestination": "To destination"
     }
   },
   "users": {
@@ -473,7 +490,11 @@
       "tempOrderError": "Maximum temperature must be higher than minimum temperature.",
       "isActive": "Product is active (can commission new lots)",
       "tempUpdateNote": "Updated temperature bounds apply only to newly commissioned lots.",
-      "createSubmit": "Create Product"
+      "createSubmit": "Create Product",
+      "q10": "Shelf-life Q10",
+      "q10Hint": "How many times faster the goods spoil when they are 10 °C warmer above the maximum. From 1 to 10, at most two decimals.",
+      "q10UpdateNote": "A new Q10 applies only to lots commissioned from now on.",
+      "q10Error": "Enter a number from 1 to 10 with at most two decimals."
     }
   },
   "locations": {
@@ -607,31 +628,178 @@
     }
   },
   "alerts": {
-    "title": "Alert Center",
-    "subtitle": "Monitor cold-chain temperature breaches and recall notifications",
-    "openCount": "Open Breaches",
-    "last24hCount": "Confirmed (Last 24h)",
-    "recalledCount": "Recalled Shipments",
-    "tabs": {
-      "all": "All Incidents",
-      "open": "Open",
-      "resolved": "Resolved"
-    },
-    "incidentsTitle": "Cold-Chain Breach Incidents",
-    "emptyIncidents": "No cold-chain incidents match this filter.",
+    "title": "Alert center",
+    "subtitle": "Temperature breaches, early warnings, shelf life, and recalls of every shipment",
+    "openCount": "Open breaches",
+    "last24hCount": "Breaches in the last 24 hours",
+    "recalledCount": "Recalled shipments",
+    "incidentsTitle": "Temperature breaches",
+    "emptyIncidents": "No breach matches this filter.",
     "viewShipment": "View shipment",
     "previous": "Previous",
     "next": "Next",
-    "recallsTitle": "Recalled Shipments",
-    "emptyRecalls": "No recalled shipments.",
+    "recallsTitle": "Recalled shipments",
+    "emptyRecalls": "No shipment has been recalled.",
+    "refresh": "Refresh",
+    "openCountHint": "Out of bounds for more than 30 seconds",
+    "last24hCountHint": "Confirmed",
+    "openWarningCount": "Open early warnings",
+    "openWarningCountHint": "Excursion expected within 10 minutes",
+    "recalledCountHint": "Every action is locked",
+    "tabs": {
+      "incidents": "Breaches",
+      "warnings": "Early warnings",
+      "shelfLife": "Shelf life",
+      "recalls": "Recalls"
+    },
+    "filters": {
+      "all": "All",
+      "open": "Open",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "searchPlaceholder": "Search this page by SSCC, lot, or product",
+    "sensor": "Sensor {device}",
+    "incidentsSubtitle": "Each breach carries a hash to check it against",
+    "warningsTitle": "Early warnings",
+    "warningsSubtitle": "The temperature trend was heading out of bounds within 10 minutes",
+    "emptyWarnings": "No early warning matches this filter.",
+    "forecastBound": "Heading for {bound}",
+    "shelfLifeTitle": "Shelf-life alerts",
+    "shelfLifeSubtitle": "Figures from the moment the shelf-life status got worse",
+    "emptyShelfLife": "No shelf-life alert matches this filter.",
+    "recallsSubtitle": "Every action on these shipments is locked",
     "columns": {
-      "productLot": "Product & Lot",
-      "state": "State",
-      "temperature": "Extreme Temp",
-      "bounds": "Bounds",
+      "shipment": "SSCC-18",
+      "productLot": "Product and lot",
+      "state": "Status",
+      "outcome": "Outcome",
+      "temperature": "Extreme temperature",
+      "bounds": "Allowed range",
+      "forecast": "Forecast",
+      "leadTime": "Lead time",
+      "shelfLifeLoss": "Shelf life lost",
+      "expiration": "Estimated expiration",
       "startedAt": "Started",
+      "issuedAt": "Issued",
+      "assessedAt": "Assessed",
       "route": "Route",
       "actions": "Actions"
+    }
+  },
+  "coldChain": {
+    "duration": {
+      "hoursMinutes": "{hours} h {minutes} min",
+      "minutesSeconds": "{minutes} min {seconds} s",
+      "seconds": "{seconds} s",
+      "hours": "{hours} h",
+      "minutes": "{minutes} min"
+    },
+    "trend": {
+      "rising": "rising {slope} °C/min",
+      "falling": "falling {slope} °C/min"
+    },
+    "expectation": {
+      "inMinutes": "{bound} expected in {minutes} min",
+      "now": "{bound} expected now"
+    },
+    "outcome": {
+      "OPEN": "Open",
+      "BREACHED": "Breach followed",
+      "CLEARED": "Risk cleared",
+      "INCONCLUSIVE": "Inconclusive"
+    },
+    "outcomeWithLead": "Breach followed, {duration} of warning",
+    "shelfLifeStatus": {
+      "INTACT": "Intact",
+      "REDUCED": "Shortened",
+      "EXPIRED": "Used up"
+    },
+    "chart": {
+      "title": "Cargo temperature",
+      "temperature": "Temperature",
+      "forecast": "Forecast",
+      "warnings": "Early warnings",
+      "breach": "Breach",
+      "predictedExcursion": "{bound} expected at {time}",
+      "closedWarning": "Early warning: {outcome}",
+      "lowest": "Lowest",
+      "average": "Average",
+      "highest": "Highest",
+      "outOfRange": "Out of bounds",
+      "readingCount": "{count, plural, one {# reading} other {# readings}}",
+      "ariaLabel": "Temperature chart from {min} to {max}, allowed range {lower} to {upper}",
+      "empty": "No sensor readings for this shipment yet.",
+      "stable": "Stable",
+      "warningOpen": "Early warning open",
+      "breachCount": "{count, plural, one {# breach} other {# breaches}}",
+      "resolution": "Resolution",
+      "resolutions": {
+        "raw": "1 hour",
+        "1m": "1 day",
+        "15m": "7 days"
+      }
+    },
+    "exposure": {
+      "title": "Thermal exposure and shelf life",
+      "monitoringEnded": "Monitoring ended",
+      "assessedAt": "As of {time}",
+      "mean": "Mean temperature",
+      "meanKinetic": "Mean kinetic temperature (MKT)",
+      "meanKineticHint": "The single temperature that would affect the goods as much as the whole journey did",
+      "range": "Lowest – highest",
+      "aboveMax": "Time above {bound}",
+      "belowMin": "Time below {bound}",
+      "degreeMinutes": "{value} °C·min",
+      "covered": "Time with readings",
+      "uncovered": "{duration} without readings",
+      "estimatedExpiration": "Estimated expiration",
+      "labelExpiration": "On the label: {date}",
+      "loss": "Shelf life lost",
+      "lossValue": "{hours} h ({percent}%)",
+      "remaining": "Remaining",
+      "remainingValue": "{days} d {hours} h",
+      "remainingNone": "Estimated shelf life used up",
+      "q10Note": "The goods age {q10} times faster for every 10 °C above {bound} (Q10 = {q10})."
+    },
+    "shipmentWarnings": {
+      "openDetail": "{trend}, {temperature} at {time}. Check the reefer before the goods leave their bounds.",
+      "history": "Closed early warnings ({count})",
+      "historyItem": "{time} · bound {bound}",
+      "leadTime": "{duration} of warning"
+    },
+    "openWarnings": {
+      "title": "Open early warnings",
+      "subtitle": "{count, plural, one {# shipment} other {# shipments}} may leave the bounds within 10 minutes",
+      "viewAll": "View all",
+      "empty": "No shipment is heading for a temperature bound."
+    },
+    "quality": {
+      "title": "Forecast quality, last 7 days",
+      "subtitle": "{count, plural, one {# early warning} other {# early warnings}} issued",
+      "precision": "Precision",
+      "precisionHint": "{breached} of {concluded} warnings led to a breach",
+      "recall": "Recall",
+      "recallHint": "{warned} of {count} breaches were warned of",
+      "leadTime": "Lead time",
+      "leadTimeHint": "median, until the breach began",
+      "segments": {
+        "breached": "Breach followed: {count}",
+        "cleared": "Risk cleared: {count}",
+        "inconclusive": "Inconclusive: {count}",
+        "open": "Open: {count}"
+      },
+      "note": "A cleared warning may be a breach that somebody prevented, so the measured precision is a lower bound."
+    },
+    "toast": {
+      "warningTitle": "Early warning: {expectation}",
+      "warningBody": "{product} ({sscc}): {temperature}, {trend}",
+      "clearedTitle": "Excursion risk cleared",
+      "clearedBody": "{sscc}: the temperature is no longer heading for its bound",
+      "reducedTitle": "Shelf life shortened",
+      "reducedBody": "{sscc}: {hours} h lost, estimated expiration {date}",
+      "expiredTitle": "Estimated shelf life used up",
+      "expiredBody": "{sscc}: the goods are past their estimated expiration"
     }
   }
 }

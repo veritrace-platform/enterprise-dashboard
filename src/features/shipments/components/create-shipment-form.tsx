@@ -29,6 +29,7 @@ import { type ApiProblem, isApiError } from "@/lib/api/errors";
 import { validateGln } from "@/lib/gs1/gln";
 import { cn } from "@/lib/utils";
 import { formatQuantity, formatTemperature } from "@/utils/format";
+import { distanceKm } from "@/utils/geo";
 import { lookupDirectoryLocation, lookupDirectoryTenant } from "../api";
 import {
   useActiveDriversQuery,
@@ -46,26 +47,6 @@ const createShipmentFormSchema = z.object({
   carrierTenantCode: z.string().trim().optional(),
   driverUserId: z.string().optional(),
 });
-
-function computeHaversineKm(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number,
-): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const R = 6371; // km
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Number((R * c).toFixed(1));
-}
 
 export function CreateShipmentForm() {
   const { user } = useSession();
@@ -149,17 +130,10 @@ export function CreateShipmentForm() {
     return validateGln(destinationGln);
   }, [destinationGln]);
 
-  const distanceKm = useMemo(() => {
-    if (!originLocationDetail || !resolvedDestination) {
-      return null;
-    }
-    return computeHaversineKm(
-      originLocationDetail.latitude,
-      originLocationDetail.longitude,
-      resolvedDestination.latitude,
-      resolvedDestination.longitude,
-    );
-  }, [originLocationDetail, resolvedDestination]);
+  const routeKm =
+    originLocationDetail && resolvedDestination
+      ? distanceKm(originLocationDetail, resolvedDestination).toFixed(1)
+      : null;
 
   const parsedQuantity = Number(quantityText);
   const isQuantityValid =
@@ -630,9 +604,9 @@ export function CreateShipmentForm() {
                       {resolvedDestination.geo_fence_radius_meters}m
                     </span>
                   </div>
-                  {distanceKm !== null && (
+                  {routeKm !== null && (
                     <div className="font-mono font-bold text-[#2563EB]">
-                      • Khoảng cách: {distanceKm} km
+                      • Khoảng cách: {routeKm} km
                     </div>
                   )}
                 </div>
