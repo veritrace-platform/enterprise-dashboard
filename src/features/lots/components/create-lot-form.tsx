@@ -138,7 +138,7 @@ export function CreateLotFormView() {
       <header>
         <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
           <Link href="/lots" className="hover:text-slate-700">
-            Kho bãi &amp; Lô sản xuất
+            {t("breadcrumb")}
           </Link>
           <span>›</span>
           <span className="text-[#2563EB]">{t("create.title")}</span>
@@ -166,7 +166,7 @@ export function CreateLotFormView() {
                 <Layers className="size-4" />
               </span>
               <legend className="text-sm font-extrabold text-slate-900">
-                Định danh Sản phẩm &amp; Mã Lô GS1 AI (10)
+                {t("create.identitySection")}
               </legend>
             </div>
 
@@ -188,7 +188,10 @@ export function CreateLotFormView() {
                 <SelectContent>
                   {products.map((p) => (
                     <SelectItem key={p.id} value={p.id} className="text-xs">
-                      {p.name} (GTIN: {p.gtin})
+                      {t("create.productOption", {
+                        pName: p.name,
+                        gtin: p.gtin,
+                      })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -211,8 +214,9 @@ export function CreateLotFormView() {
                   </div>
                 </div>
                 <span className="rounded-lg border border-blue-200 bg-white px-2.5 py-1 font-mono font-extrabold text-[#2563EB]">
-                  {formatTemperature(selectedProduct.min_temp_celsius)} –{" "}
-                  {formatTemperature(selectedProduct.max_temp_celsius)}
+                  {formatTemperature(selectedProduct.min_temp_celsius, locale)}{" "}
+                  –{" "}
+                  {formatTemperature(selectedProduct.max_temp_celsius, locale)}
                 </span>
               </div>
             )}
@@ -275,7 +279,7 @@ export function CreateLotFormView() {
                 <MapPin className="size-4" />
               </span>
               <legend className="text-sm font-extrabold text-slate-900">
-                Thời hạn bảo quản &amp; Kho khởi tạo
+                {t("create.datesSection")}
               </legend>
             </div>
 
@@ -345,7 +349,10 @@ export function CreateLotFormView() {
                 <SelectContent>
                   {locations.map((loc) => (
                     <SelectItem key={loc.id} value={loc.id} className="text-xs">
-                      {loc.name} (GLN: {loc.gln})
+                      {t("create.locationOption", {
+                        locName: loc.name,
+                        locGln: loc.gln,
+                      })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -368,7 +375,7 @@ export function CreateLotFormView() {
                   <QrCode className="size-4" />
                 </span>
                 <h2 className="text-sm font-extrabold text-slate-900">
-                  Chuỗi định danh GS1 EPCIS
+                  {t("create.elementSection")}
                 </h2>
               </div>
               <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-mono text-[10px] font-bold text-[#2563EB]">
@@ -378,16 +385,19 @@ export function CreateLotFormView() {
 
             <div className="mt-4 rounded-2xl bg-[#0F172A] p-5 text-center text-white">
               <div className="font-mono text-[10px] font-bold tracking-widest text-slate-400 uppercase">
-                COMMISSIONING ELEMENT STRING
+                {t("create.elementHint")}
               </div>
               <div className="mt-2 break-all font-mono text-sm font-extrabold tracking-wider text-white">
                 (01){selectedProduct?.gtin ?? "00000000000000"}(10)
                 {lotNumber.trim() || "LOT-ID"}
               </div>
               <div className="mt-2 text-[11px] font-medium text-blue-300">
-                Nhập kho khởi tạo:{" "}
-                {isQtyValid ? formatQuantity(parsedQty, locale) : 0} đơn vị @{" "}
-                {selectedLocation?.name ?? "Chưa chọn kho"}
+                {t("create.commissionAt")}{" "}
+                {isQtyValid ? formatQuantity(parsedQty, locale) : 0}{" "}
+                {t("create.commissionQuantity", {
+                  selectedLocationName:
+                    selectedLocation?.name ?? t("create.noLocation"),
+                })}
               </div>
             </div>
           </div>
@@ -398,30 +408,30 @@ export function CreateLotFormView() {
                 <ClipboardCheck className="size-4" />
               </span>
               <h2 className="text-sm font-extrabold text-slate-900">
-                Kiểm tra Ràng buộc Nghiệp vụ
+                {t("create.checksSection")}
               </h2>
             </div>
 
             <ul className="space-y-2.5 text-xs">
               {[
                 {
-                  label: "Sản phẩm thuộc danh mục ACTIVE của Tenant",
+                  label: t("create.checkProduct"),
                   passed: Boolean(selectedProduct),
                 },
                 {
-                  label: "Mã lô AI (10) hợp lệ & không rỗng",
+                  label: t("create.checkLotNumber"),
                   passed: Boolean(lotNumber.trim()),
                 },
                 {
-                  label: "Số lượng khởi tạo > 0",
+                  label: t("create.checkQuantity"),
                   passed: isQtyValid,
                 },
                 {
-                  label: "Hạn sử dụng >= Ngày sản xuất",
+                  label: t("create.checkDates"),
                   passed: isDateValid,
                 },
                 {
-                  label: "Kho khởi tạo thuộc quyền quản lý của Tenant",
+                  label: t("create.checkLocation"),
                   passed: Boolean(selectedLocation),
                 },
               ].map((item) => (
@@ -446,7 +456,7 @@ export function CreateLotFormView() {
                         : "bg-slate-200/70 text-slate-500",
                     )}
                   >
-                    {item.passed ? "PASS" : "WAIT"}
+                    {item.passed ? tApp("checkPassed") : tApp("checkPending")}
                   </span>
                 </li>
               ))}

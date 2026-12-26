@@ -83,8 +83,7 @@ async function proxyToBackend(
         title: "Service Unavailable",
         status: 503,
         code: "SERVICE_UNAVAILABLE",
-        detail:
-          "Không thể kết nối tới Backend API Gateway (cổng 8000 / 8080). Vui lòng khởi động Docker containers.",
+        detail: "The API gateway cannot be reached.",
       },
       { status: 503 },
     );

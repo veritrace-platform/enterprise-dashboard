@@ -103,11 +103,14 @@ export function IncidentsPanel({ search }: { search: string }) {
                   />
                 </TableCell>
                 <TableCell className="py-4 font-mono text-xs font-extrabold text-rose-700">
-                  {formatTemperature(incident.extreme_temperature_celsius)}
+                  {formatTemperature(
+                    incident.extreme_temperature_celsius,
+                    locale,
+                  )}
                 </TableCell>
                 <TableCell className="py-4 font-mono text-xs font-semibold text-slate-600">
-                  {formatTemperature(incident.min_temp_celsius)} –{" "}
-                  {formatTemperature(incident.max_temp_celsius)}
+                  {formatTemperature(incident.min_temp_celsius, locale)} –{" "}
+                  {formatTemperature(incident.max_temp_celsius, locale)}
                 </TableCell>
                 <TableCell
                   className="py-4 text-xs font-medium text-slate-500"

@@ -88,7 +88,7 @@ export function AuthShell({ activeTab, children }: AuthShellProps) {
             </header>
 
             {/* Core Capabilities */}
-            <ul className="space-y-3" aria-label="Core capabilities">
+            <ul className="space-y-3" aria-label={tTower("capabilities")}>
               <li>
                 <article className="flex items-start gap-3.5 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-xs">
                   <span
@@ -184,12 +184,6 @@ export function AuthShell({ activeTab, children }: AuthShellProps) {
               </ul>
             </section>
           </section>
-
-          <footer className="mt-10 border-t border-white/10 pt-4 text-right">
-            <small className="font-mono text-[11px] font-semibold tracking-wide text-[#60A5FA]">
-              {tTower("protocolTag")}
-            </small>
-          </footer>
         </aside>
 
         {/* Right Form Panel */}
@@ -200,7 +194,7 @@ export function AuthShell({ activeTab, children }: AuthShellProps) {
           <div className="space-y-6">
             {/* Top Mode Switcher + Locale Pill */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <nav aria-label="Authentication navigation">
+              <nav aria-label={tAuth("signIn")}>
                 <ul className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-slate-50 p-1">
                   <li>
                     <Link

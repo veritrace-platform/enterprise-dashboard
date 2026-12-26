@@ -18,6 +18,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import {
@@ -46,6 +47,7 @@ export function CommandPalette({
   onOpenChange: (open: boolean) => void;
   user: SessionUser;
 }) {
+  const t = useTranslations("commandPalette");
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -73,8 +75,8 @@ export function CommandPalette({
     if (canSeeNavItem(user, "overview")) {
       list.push({
         id: "overview",
-        group: "ĐIỀU HƯỚNG NHANH",
-        label: "GS1 Control Tower — Tổng quan",
+        group: t("groups.navigate"),
+        label: t("overview"),
         hint: "/",
         href: "/",
         icon: LayoutDashboard,
@@ -83,8 +85,8 @@ export function CommandPalette({
     if (canSeeNavItem(user, "shipments")) {
       list.push({
         id: "shipments",
-        group: "ĐIỀU HƯỚNG NHANH",
-        label: "Quản lý vận đơn (SSCC-18)",
+        group: t("groups.navigate"),
+        label: t("shipments"),
         hint: "/shipments",
         href: "/shipments",
         icon: FileSpreadsheet,
@@ -92,8 +94,8 @@ export function CommandPalette({
       if (canCreateShipment(user).allowed) {
         list.push({
           id: "shipments-new",
-          group: "TÁC VỤ NHANH",
-          label: "Tạo vận đơn chuỗi lạnh mới",
+          group: t("groups.actions"),
+          label: t("createShipment"),
           hint: "/shipments/new",
           href: "/shipments/new",
           icon: FilePlus2,
@@ -103,8 +105,8 @@ export function CommandPalette({
     if (canSeeNavItem(user, "lots")) {
       list.push({
         id: "lots",
-        group: "ĐIỀU HƯỚNG NHANH",
-        label: "Lô sản xuất — Lot Commissioning",
+        group: t("groups.navigate"),
+        label: t("lots"),
         hint: "/lots",
         href: "/lots",
         icon: Layers,
@@ -113,8 +115,8 @@ export function CommandPalette({
     if (canSeeNavItem(user, "inventory")) {
       list.push({
         id: "inventory",
-        group: "ĐIỀU HƯỚNG NHANH",
-        label: "Bảng tồn kho — Inventory Balances",
+        group: t("groups.navigate"),
+        label: t("inventory"),
         hint: "/inventory",
         href: "/inventory",
         icon: Boxes,
@@ -123,8 +125,8 @@ export function CommandPalette({
     if (canSeeNavItem(user, "alerts")) {
       list.push({
         id: "alerts",
-        group: "ĐIỀU HƯỚNG NHANH",
-        label: "Trung tâm Cảnh báo & Thu hồi Recall",
+        group: t("groups.navigate"),
+        label: t("alerts"),
         hint: "/alerts",
         href: "/alerts",
         icon: AlertTriangle,
@@ -133,8 +135,8 @@ export function CommandPalette({
     if (canSeeNavItem(user, "locations")) {
       list.push({
         id: "locations",
-        group: "DANH MỤC GS1",
-        label: "Địa điểm & Geo-fence (GLN-13)",
+        group: t("groups.catalog"),
+        label: t("locations"),
         hint: "/catalog/locations",
         href: "/catalog/locations",
         icon: MapPin,
@@ -143,8 +145,8 @@ export function CommandPalette({
     if (canSeeNavItem(user, "products")) {
       list.push({
         id: "products",
-        group: "DANH MỤC GS1",
-        label: "Sản phẩm & Dải nhiệt độ (GTIN-14)",
+        group: t("groups.catalog"),
+        label: t("products"),
         hint: "/catalog/products",
         href: "/catalog/products",
         icon: Package,
@@ -153,8 +155,8 @@ export function CommandPalette({
     if (canSeeNavItem(user, "users")) {
       list.push({
         id: "users",
-        group: "QUẢN TRỊ",
-        label: "Quản lý Người dùng & Phân quyền ABAC",
+        group: t("groups.admin"),
+        label: t("users"),
         hint: "/users",
         href: "/users",
         icon: Users,
@@ -163,8 +165,8 @@ export function CommandPalette({
     if (canSeeNavItem(user, "settings")) {
       list.push({
         id: "settings-profile",
-        group: "QUẢN TRỊ",
-        label: "Cài đặt Hồ sơ & Bảo mật mật khẩu",
+        group: t("groups.admin"),
+        label: t("profile"),
         hint: "/settings/profile",
         href: "/settings/profile",
         icon: Settings,
@@ -172,8 +174,8 @@ export function CommandPalette({
       if (canManageTenantProfile(user)) {
         list.push({
           id: "settings-tenant",
-          group: "QUẢN TRỊ",
-          label: "Cài đặt Doanh nghiệp & SSCC Extension",
+          group: t("groups.admin"),
+          label: t("tenant"),
           hint: "/settings/tenant",
           href: "/settings/tenant",
           icon: Building2,
@@ -181,7 +183,7 @@ export function CommandPalette({
       }
     }
     return list;
-  }, [user]);
+  }, [user, t]);
 
   const filteredActions = useMemo<CommandAction[]>(() => {
     const trimmed = query.trim();
@@ -190,8 +192,8 @@ export function CommandPalette({
     if (trimmed.length > 0) {
       searchItems.push({
         id: "search-shipments",
-        group: "TRA CỨU MÃ GS1",
-        label: `Tra cứu vận đơn / SSCC "${trimmed}"`,
+        group: t("groups.lookup"),
+        label: t("lookup", { trimmed }),
         hint: "Enter",
         href: `/shipments?q=${encodeURIComponent(trimmed)}`,
         icon: Search,
@@ -209,7 +211,7 @@ export function CommandPalette({
         item.hint.toLowerCase().includes(lower),
     );
     return [...searchItems, ...matchedNav];
-  }, [navActions, query]);
+  }, [navActions, query, t]);
 
   function runAction(action: CommandAction | undefined) {
     if (!action) return;
@@ -245,11 +247,9 @@ export function CommandPalette({
           }}
           className="fixed top-[14%] left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none"
         >
-          <Dialog.Title className="sr-only">
-            GS1 Control Tower Command Palette
-          </Dialog.Title>
+          <Dialog.Title className="sr-only">{t("title")}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Tìm kiếm mã SSCC, GTIN, GLN hoặc chuyển nhanh đến các phân hệ
+            {t("description")}
           </Dialog.Description>
 
           {/* Search Input Header */}
@@ -265,13 +265,13 @@ export function CommandPalette({
                 setQuery(e.target.value);
                 setActiveIndex(0);
               }}
-              placeholder="Nhập mã SSCC-18, Lô hàng, hoặc tên phân hệ..."
+              placeholder={t("placeholder")}
               className="h-8 flex-1 bg-transparent text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400"
             />
             <Dialog.Close asChild>
               <button
                 type="button"
-                aria-label="Đóng"
+                aria-label={t("close")}
                 className="flex size-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="size-4" aria-hidden="true" />
@@ -283,7 +283,7 @@ export function CommandPalette({
           <div className="max-h-80 overflow-y-auto p-2">
             {filteredActions.length === 0 ? (
               <p className="py-8 text-center text-xs font-medium text-slate-500">
-                Không tìm thấy mục phù hợp.
+                {t("empty")}
               </p>
             ) : (
               <ul className="space-y-1">
@@ -338,17 +338,17 @@ export function CommandPalette({
                 <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">
                   ↑↓
                 </kbd>
-                Di chuyển
+                {t("move")}
               </span>
               <span className="inline-flex items-center gap-1">
                 <kbd className="inline-flex items-center rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">
                   <CornerDownLeft className="size-2.5" aria-hidden="true" />
                 </kbd>
-                Mở
+                {t("open")}
               </span>
             </div>
             <span className="font-mono text-[10px] font-bold text-slate-400">
-              ESC để đóng
+              {t("escToClose")}
             </span>
           </div>
         </Dialog.Content>

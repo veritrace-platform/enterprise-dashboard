@@ -56,7 +56,7 @@ export async function POST(request: Request) {
         title: "Service Unavailable",
         status: 503,
         code: "SERVICE_UNAVAILABLE",
-        detail: "Không thể kết nối tới Backend API Gateway (cổng 8000 / 8080).",
+        detail: "The API gateway cannot be reached.",
       },
       { status: 503 },
     );

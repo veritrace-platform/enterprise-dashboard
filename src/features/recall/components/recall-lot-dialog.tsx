@@ -76,7 +76,7 @@ export function RecallLotDialog({
             </span>
             <div>
               <span className="font-mono text-[10px] font-bold tracking-wider text-rose-600 uppercase">
-                EMERGENCY LOCK · GS1 AI (10)
+                {t("recall.tag")}
               </span>
               <h2
                 id={`${baseId}-title`}

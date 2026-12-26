@@ -249,15 +249,15 @@ export function ShipmentListView() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-            <span>Vận chuyển &amp; Điều phối</span>
+            <span>{t("list.breadcrumb")}</span>
             <span>›</span>
-            <span className="text-slate-700">Quản lý vận đơn</span>
+            <span className="text-slate-700">{t("list.title")}</span>
           </div>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
-            Quản lý Vận đơn
+            {t("list.title")}
           </h1>
           <p className="mt-0.5 text-sm font-medium text-slate-500">
-            Theo dõi vận đơn, kiểm tra trạng thái và chuyển tiếp điều phối.
+            {t("list.subtitle")}
           </p>
         </div>
 
@@ -270,7 +270,7 @@ export function ShipmentListView() {
             className="h-9 rounded-xl border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
             <Download className="size-3.5" />
-            <span>Xuất danh sách</span>
+            <span>{t("list.export")}</span>
           </Button>
           {createPerm.allowed && (
             <Button
@@ -279,7 +279,7 @@ export function ShipmentListView() {
             >
               <Link href="/shipments/new">
                 <Plus className="size-4" />
-                <span>Tạo vận đơn mới</span>
+                <span>{t("list.create")}</span>
               </Link>
             </Button>
           )}
@@ -290,50 +290,53 @@ export function ShipmentListView() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Tổng vận đơn
+            {t("list.total")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-slate-900">
             {totalShipmentsCount}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Trong danh sách hiện tại ({filteredItems.length})
+            {t("list.totalHint", { count: filteredItems.length })}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Chờ điều phối
+            {t("list.awaitingDispatch")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-[#2563EB]">
             {uiStatusTab === "ALL" ? unassignedCount : (summary?.created ?? 0)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Trạng thái CREATED ({summary?.created ?? 0} tổng)
+            {t("list.awaitingDispatchHint", { created: summary?.created ?? 0 })}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Đã gán xe / Đang giao
+            {t("list.assignedOrMoving")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-slate-900">
             {assignedCount + (summary?.in_transit ?? 0)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            {assignedCount} ASSIGNED · {summary?.in_transit ?? 0} IN_TRANSIT ·{" "}
-            {summary?.delivered ?? 0} DELIVERED
+            {t("list.assignedOrMovingHint", {
+              assignedCount,
+              inTransit: summary?.in_transit ?? 0,
+              delivered: summary?.delivered ?? 0,
+            })}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Tổng số lượng
+            {t("list.quantity")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-slate-900">
             {formatQuantity(totalQuantityInView, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            thùng hàng / đơn vị
+            {t("list.quantityHint")}
           </div>
         </div>
       </div>
@@ -350,7 +353,7 @@ export function ShipmentListView() {
                 setCursor(undefined);
                 setCursorStack([]);
               }}
-              placeholder="Tìm theo mã vận đơn, SSCC-18 hoặc mã lô hàng..."
+              placeholder={t("list.searchPlaceholder")}
               className="h-9 rounded-xl border-slate-200 bg-slate-50/70 pl-9 text-xs font-medium"
             />
           </div>
@@ -360,15 +363,15 @@ export function ShipmentListView() {
               [
                 {
                   id: "ALL",
-                  label: `Tất cả (${rawItems.length})`,
+                  label: t("list.tabAll", { count: rawItems.length }),
                 },
                 {
                   id: "UNASSIGNED",
-                  label: `Chờ điều phối (${unassignedCount})`,
+                  label: t("list.tabUnassigned", { unassignedCount }),
                 },
                 {
                   id: "ASSIGNED",
-                  label: `Đã gán xe (${assignedCount})`,
+                  label: t("list.tabAssigned", { assignedCount }),
                 },
                 {
                   id: "IN_TRANSIT",
@@ -412,14 +415,14 @@ export function ShipmentListView() {
         <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1">
             <span className="text-[11px] font-semibold text-slate-500">
-              Kho xuất phát
+              {t("list.origin")}
             </span>
             <Select value={originFilter} onValueChange={setOriginFilter}>
               <SelectTrigger className="h-9 w-full rounded-xl text-xs font-semibold">
-                <SelectValue placeholder="Tất cả kho" />
+                <SelectValue placeholder={t("list.allOrigins")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">Tất cả kho</SelectItem>
+                <SelectItem value="ALL">{t("list.allOrigins")}</SelectItem>
                 {originOptions.map(([gln, name]) => (
                   <SelectItem key={gln} value={gln}>
                     {name} ({gln})
@@ -431,17 +434,17 @@ export function ShipmentListView() {
 
           <div className="space-y-1">
             <span className="text-[11px] font-semibold text-slate-500">
-              Điểm nhận hàng
+              {t("list.destination")}
             </span>
             <Select
               value={destinationFilter}
               onValueChange={setDestinationFilter}
             >
               <SelectTrigger className="h-9 w-full rounded-xl text-xs font-semibold">
-                <SelectValue placeholder="Tất cả điểm nhận" />
+                <SelectValue placeholder={t("list.allDestinations")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">Tất cả điểm nhận</SelectItem>
+                <SelectItem value="ALL">{t("list.allDestinations")}</SelectItem>
                 {destinationOptions.map(([gln, name]) => (
                   <SelectItem key={gln} value={gln}>
                     {name} ({gln})
@@ -484,7 +487,7 @@ export function ShipmentListView() {
               onClick={resetFilters}
               className="h-9 w-full rounded-xl border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 sm:w-auto"
             >
-              Xóa bộ lọc
+              {t("clearFilters")}
             </Button>
           </div>
         </div>
@@ -497,11 +500,14 @@ export function ShipmentListView() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
           <div>
             <h2 className="text-sm font-extrabold text-slate-900">
-              Danh sách vận đơn
+              {t("list.tableTitle")}
             </h2>
             <p className="mt-0.5 text-xs font-medium text-slate-400">
-              {filteredItems.length} vận đơn · {unassignedCount} chờ điều phối ·{" "}
-              {assignedCount} đã gán xe
+              {t("list.tableSummary", {
+                count: filteredItems.length,
+                unassignedCount,
+                assignedCount,
+              })}
             </p>
           </div>
 
@@ -509,7 +515,7 @@ export function ShipmentListView() {
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-600">
               <Filter className="size-3.5" />
               <span>
-                {uiStatusTab === "ALL" ? "Tất cả trạng thái" : uiStatusTab}
+                {uiStatusTab === "ALL" ? t("list.allStatuses") : uiStatusTab}
               </span>
             </span>
             <Button
@@ -529,7 +535,7 @@ export function ShipmentListView() {
                   shipmentsQuery.isFetching && "animate-spin",
                 )}
               />
-              <span>Làm mới</span>
+              <span>{t("list.refresh")}</span>
             </Button>
           </div>
         </div>
@@ -560,7 +566,7 @@ export function ShipmentListView() {
               >
                 <Link href="/shipments/new">
                   <Plus className="size-4" />
-                  <span>Tạo vận đơn mới</span>
+                  <span>{t("list.create")}</span>
                 </Link>
               </Button>
             )}
@@ -569,13 +575,17 @@ export function ShipmentListView() {
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-50/80 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                <TableHead className="pl-6">MÃ VẬN ĐƠN / SSCC-18</TableHead>
-                <TableHead>LÔ HÀNG (LOT)</TableHead>
-                <TableHead>SỐ LƯỢNG</TableHead>
-                <TableHead>ĐIỂM XUẤT (ORIGIN)</TableHead>
-                <TableHead>ĐIỂM NHẬN (DESTINATION)</TableHead>
-                <TableHead>TRẠNG THÁI</TableHead>
-                <TableHead className="pr-6 text-right">THAO TÁC</TableHead>
+                <TableHead className="pl-6">
+                  {t("list.columnShipment")}
+                </TableHead>
+                <TableHead>{t("list.columnLot")}</TableHead>
+                <TableHead>{t("list.columnQuantity")}</TableHead>
+                <TableHead>{t("list.columnOrigin")}</TableHead>
+                <TableHead>{t("list.columnDestination")}</TableHead>
+                <TableHead>{t("list.columnStatus")}</TableHead>
+                <TableHead className="pr-6 text-right">
+                  {t("list.columnActions")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -625,7 +635,7 @@ export function ShipmentListView() {
                         {formatQuantity(shipment.quantity, locale)}
                       </div>
                       <div className="mt-0.5 text-[11px] font-medium text-slate-400">
-                        thùng
+                        {t("list.casesUnit")}
                       </div>
                     </TableCell>
 
@@ -650,32 +660,32 @@ export function ShipmentListView() {
                     <TableCell className="py-4">
                       {isUnassignedCreated && (
                         <span className="inline-flex items-center rounded-md bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-bold text-[#2563EB]">
-                          Đã tạo vận đơn
+                          {t("list.statusCreated")}
                         </span>
                       )}
                       {isAssignedCreated && (
                         <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700">
-                          Đã gán tài xế
+                          {t("list.statusAssigned")}
                         </span>
                       )}
                       {shipment.status === "IN_TRANSIT" && (
                         <span className="inline-flex items-center rounded-md bg-sky-50 px-2.5 py-1 font-mono text-[11px] font-bold text-sky-700">
-                          Đang vận chuyển
+                          {tStatus("IN_TRANSIT")}
                         </span>
                       )}
                       {shipment.status === "DELIVERED" && (
                         <span className="inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-700">
-                          Đã giao
+                          {tStatus("DELIVERED")}
                         </span>
                       )}
                       {shipment.status === "CANCELLED" && (
                         <span className="inline-flex items-center rounded-md bg-neutral-100 px-2.5 py-1 font-mono text-[11px] font-bold text-neutral-600">
-                          Đã hủy
+                          {tStatus("CANCELLED")}
                         </span>
                       )}
                       {shipment.status === "RECALLED" && (
                         <span className="inline-flex items-center rounded-md bg-rose-50 px-2.5 py-1 font-mono text-[11px] font-bold text-rose-700">
-                          Đã bị thu hồi
+                          {tStatus("RECALLED")}
                         </span>
                       )}
                     </TableCell>
@@ -688,7 +698,7 @@ export function ShipmentListView() {
                           className="h-8 gap-1.5 rounded-lg bg-[#0F172A] px-3 text-xs font-bold text-white hover:bg-[#1E293B]"
                         >
                           <Link href={`/shipments/${shipment.id}?step=2`}>
-                            <span>Điều phối</span>
+                            <span>{t("list.dispatch")}</span>
                             <ArrowRight className="size-3.5" />
                           </Link>
                         </Button>
@@ -700,7 +710,7 @@ export function ShipmentListView() {
                           className="h-8 gap-1.5 rounded-lg border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
                         >
                           <Link href={`/shipments/${shipment.id}?step=3`}>
-                            <span>Đã gán xe</span>
+                            <span>{t("list.assigned")}</span>
                             <ArrowRight className="size-3.5" />
                           </Link>
                         </Button>
@@ -712,7 +722,7 @@ export function ShipmentListView() {
                           className="h-8 gap-1.5 rounded-lg border-slate-200 px-3 text-xs font-bold text-slate-800 hover:bg-slate-50"
                         >
                           <Link href={`/shipments/${shipment.id}?step=4`}>
-                            <span>Hành trình</span>
+                            <span>{t("list.journey")}</span>
                             <ArrowRight className="size-3.5" />
                           </Link>
                         </Button>
@@ -728,15 +738,11 @@ export function ShipmentListView() {
         {/* Pagination Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-6 py-3.5 text-xs text-slate-500">
           <div>
-            Hiển thị{" "}
-            <span className="font-bold text-slate-800">
-              {filteredItems.length === 0 ? 0 : 1}–{filteredItems.length}
-            </span>{" "}
-            trong{" "}
-            <span className="font-bold text-slate-800">
-              {totalShipmentsCount}
-            </span>{" "}
-            vận đơn
+            {t("list.showing", {
+              from: filteredItems.length === 0 ? 0 : 1,
+              to: filteredItems.length,
+              total: totalShipmentsCount,
+            })}
           </div>
 
           <div className="flex items-center gap-2">
@@ -752,9 +758,9 @@ export function ShipmentListView() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="10">10 / trang</SelectItem>
-                <SelectItem value="20">20 / trang</SelectItem>
-                <SelectItem value="50">50 / trang</SelectItem>
+                <SelectItem value="10">{t("list.perPage10")}</SelectItem>
+                <SelectItem value="20">{t("list.perPage20")}</SelectItem>
+                <SelectItem value="50">{t("list.perPage50")}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -771,7 +777,7 @@ export function ShipmentListView() {
               }}
               className="h-8 rounded-lg text-xs font-semibold"
             >
-              Trước
+              {t("list.previous")}
             </Button>
 
             <span className="inline-flex size-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 font-mono text-xs font-bold text-[#2563EB]">
@@ -790,15 +796,14 @@ export function ShipmentListView() {
               }}
               className="h-8 rounded-lg text-xs font-semibold"
             >
-              Sau
+              {t("list.next")}
             </Button>
           </div>
         </div>
       </div>
 
       <p className="text-[11px] font-medium text-slate-400">
-        Dữ liệu hiển thị theo tenant {user?.tenant.code} · Mã SSCC-18 &amp; GLN
-        theo tiêu chuẩn GS1.
+        {t("list.scopeNote", { tenantCode: user?.tenant.code ?? "—" })}
       </p>
     </section>
   );

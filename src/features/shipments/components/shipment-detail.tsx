@@ -125,26 +125,29 @@ const reasonSchema = z.object({
 type ActiveDialog = "delivery" | "cancel" | "recall" | null;
 type DetailStep = "2" | "3" | "4";
 
-function getEventDisplayTitle(eventType: string): string {
+function getEventDisplayTitle(
+  eventType: string,
+  tEvents: ReturnType<typeof useTranslations<"shipments.events.shipment">>,
+): string {
   switch (eventType) {
     case "shipment.created":
-      return "Khởi tạo Vận đơn";
+      return tEvents("created");
     case "shipment.participant_added":
-      return "Điều phối Đối tác Vận tải";
+      return tEvents("participant_added");
     case "shipment.driver_assigned":
-      return "Phân công Tài xế";
+      return tEvents("driver_assigned");
     case "shipment.pickup_confirmed":
-      return "Tài xế xác nhận Đơn hàng (Pickup)";
+      return tEvents("pickup_confirmed");
     case "shipment.checkpoint_recorded":
-      return "Ghi nhận Trạm trung chuyển";
+      return tEvents("checkpoint_recorded");
     case "shipment.delivery_confirmed":
-      return "Đối tác xác nhận Nhận hàng (ePOD)";
+      return tEvents("delivery_confirmed");
     case "shipment.cancelled":
-      return "Hủy Vận đơn";
+      return tEvents("cancelled");
     case "shipment.recalled":
-      return "Thu hồi Khẩn cấp (Recall)";
+      return tEvents("recalled");
     case "shipment.document_attached":
-      return "Đính kèm Chứng từ";
+      return tEvents("document_attached");
     default:
       return eventType;
   }
@@ -172,6 +175,8 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
   const searchParams = useSearchParams();
   const t = useTranslations("shipments.detail");
   const tStatus = useTranslations("status");
+  const tParty = useTranslations("party");
+  const tEvents = useTranslations("shipments.events.shipment");
   const tErrors = useTranslations("errors");
   const tApp = useTranslations("app");
 
@@ -416,9 +421,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
       await assignCarrierMutation.mutateAsync(targetCode);
       setCarrierCodeInput("");
       setResolvedCarrierTenant(null);
-      setActionNotice(
-        `Đã ủy thác vận đơn thành công cho ${targetCode}. Đang chờ ${targetCode} phân công tài xế trước khi có thể cấp mã Pickup ở Bước 3.`,
-      );
+      setActionNotice(t("carrierAssignedNotice", { targetCode }));
     } catch (error) {
       if (isApiError(error)) {
         setActionProblem(error.problem);
@@ -441,8 +444,11 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
       );
       setActionNotice(
         driver
-          ? `Đã gán tài xế ${driver.full_name} (${driver.email}) cho vận đơn thành công. Bên giao hàng hiện đã có thể cấp mã Pickup 6 chữ số.`
-          : "Đã gán tài xế cho vận đơn thành công. Bên giao hàng hiện đã có thể cấp mã Pickup 6 chữ số.",
+          ? t("driverAssignedNotice", {
+              fullName: driver.full_name,
+              driverEmail: driver.email,
+            })
+          : t("driverAssignedNoticeShort"),
       );
     } catch (error) {
       if (isApiError(error)) {
@@ -637,7 +643,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
   const assignedDriverName =
     shipment.assigned_driver_name ??
     assignedDriverObj?.full_name ??
-    (shipment.assigned_driver_id ? "Tài xế đã phân công" : null);
+    (shipment.assigned_driver_id ? t("driverAssigned") : null);
   // The card shows the driver being picked, otherwise the assigned one.
   const driverCardName =
     selectedDriverObj?.full_name ?? shipment.assigned_driver_name;
@@ -683,7 +689,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
         <div>
           <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-400">
             <Link href="/shipments" className="hover:text-slate-700">
-              Vận chuyển &amp; Điều phối
+              {t("breadcrumb")}
             </Link>
             <span>›</span>
             <span className="font-mono font-bold text-slate-700">
@@ -691,14 +697,14 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
             </span>
             <span>›</span>
             <span className="font-bold text-[#2563EB]">
-              {activeStep === "2" && "Điều phối đối tác & Tài xế"}
-              {activeStep === "3" && "Bàn giao Dock & Pickup Code"}
-              {activeStep === "4" && "Hành trình & Hash Chain"}
+              {activeStep === "2" && t("breadcrumbDispatch")}
+              {activeStep === "3" && t("breadcrumbPickup")}
+              {activeStep === "4" && t("breadcrumbJourney")}
             </span>
           </div>
           {activeStep === "3" && (
             <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
-              Bàn Giao Cửa Xuất Dock &amp; Cấp Mã Pickup Code
+              {t("pickupHeading")}
             </h1>
           )}
         </div>
@@ -713,7 +719,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
             >
               <Link href={`/shipments/${shipment.id}/label`}>
                 <Printer className="size-3.5" />
-                <span>In Phiếu Dock</span>
+                <span>{t("printDockSlip")}</span>
               </Link>
             </Button>
           )}
@@ -726,7 +732,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               className="h-9 rounded-xl bg-[#0F172A] px-4 text-xs font-bold text-white hover:bg-[#1E293B]"
             >
               <CheckCircle2 className="size-3.5" />
-              <span>Ủy Quyền Xuất Kho</span>
+              <span>{t("authorizeRelease")}</span>
             </Button>
           )}
         </div>
@@ -741,10 +747,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
             </span>
             <div>
               <div className="font-mono text-[10px] font-bold tracking-wider text-[#2563EB] uppercase">
-                VAI TRÒ: BÊN NHẬN HÀNG (CONSIGNEE)
+                {t("consigneeRoleBadge")}
               </div>
               <div className="text-sm font-extrabold text-slate-900">
-                Giám sát hành trình chuỗi lạnh &amp; Xác nhận nhận hàng (ePOD)
+                {t("consigneeRoleHint")}
               </div>
             </div>
           </div>
@@ -755,7 +761,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               className="h-10 rounded-xl bg-[#0F172A] px-4 text-xs font-bold text-white hover:bg-[#1E293B]"
             >
               <CheckCircle2 className="size-4" aria-hidden="true" />
-              <span>Xác nhận Nhận hàng (ePOD)</span>
+              <span>{t("confirmDelivery")}</span>
             </Button>
           )}
         </div>
@@ -799,10 +805,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 )}
               >
                 {activeStep === "2"
-                  ? "VAI TRÒ VẬN TẢI · ĐANG THỰC HIỆN"
+                  ? t("stepCarrierActive")
                   : step2Completed
-                    ? "ĐIỀU PHỐI · COMPLETE"
-                    : "BƯỚC 1"}
+                    ? t("stepDispatchDone")
+                    : t("step1")}
               </div>
               <div
                 className={cn(
@@ -810,7 +816,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   activeStep === "2" ? "text-white" : "text-slate-900",
                 )}
               >
-                Tiếp nhận Ủy thác &amp; Gán Tài xế
+                {t("stepAcceptAndAssign")}
               </div>
             </div>
           </button>
@@ -853,10 +859,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 )}
               >
                 {activeStep === "4"
-                  ? "GIÁM SÁT · ĐANG XEM"
+                  ? t("stepJourneyActive")
                   : shipment.status === "DELIVERED"
-                    ? "VẬN CHUYỂN · COMPLETE"
-                    : "BƯỚC 2"}
+                    ? t("stepJourneyDone")
+                    : t("step2")}
               </div>
               <div
                 className={cn(
@@ -864,7 +870,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   activeStep === "4" ? "text-white" : "text-slate-900",
                 )}
               >
-                Hành trình, Nhiệt độ &amp; Hash Chain
+                {t("stepJourney")}
               </div>
             </div>
           </button>
@@ -881,10 +887,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
             </span>
             <div className="min-w-0">
               <div className="text-[10px] font-bold tracking-wider text-[#2563EB] uppercase">
-                BƯỚC 1 · COMPLETE
+                {t("step1Done")}
               </div>
               <div className="truncate text-xs font-bold text-slate-900">
-                Lập vận đơn
+                {t("stepCreate")}
               </div>
             </div>
           </Link>
@@ -930,10 +936,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 )}
               >
                 {activeStep === "2"
-                  ? "BƯỚC 2 · ĐANG THỰC HIỆN"
+                  ? t("step2Active")
                   : step2Completed
-                    ? "BƯỚC 2 · COMPLETE"
-                    : "BƯỚC 2"}
+                    ? t("step2Done")
+                    : t("step2")}
               </div>
               <div
                 className={cn(
@@ -941,7 +947,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   activeStep === "2" ? "text-white" : "text-slate-900",
                 )}
               >
-                Điều phối &amp; Tài xế
+                {t("stepDispatch")}
               </div>
             </div>
           </button>
@@ -987,10 +993,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 )}
               >
                 {activeStep === "3"
-                  ? "BƯỚC 3 · ĐANG THỰC HIỆN"
+                  ? t("step3Active")
                   : step3Completed
-                    ? "BƯỚC 3 · COMPLETE"
-                    : "BƯỚC 3"}
+                    ? t("step3Done")
+                    : t("step3")}
               </div>
               <div
                 className={cn(
@@ -998,7 +1004,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   activeStep === "3" ? "text-white" : "text-slate-900",
                 )}
               >
-                Xuất kho &amp; Pickup Dock
+                {t("stepPickup")}
               </div>
             </div>
           </button>
@@ -1044,10 +1050,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 )}
               >
                 {shipment.status === "DELIVERED"
-                  ? "BƯỚC 4 · COMPLETE"
+                  ? t("step4Done")
                   : activeStep === "4"
-                    ? "BƯỚC 4 · ĐANG THỰC HIỆN"
-                    : "BƯỚC 4"}
+                    ? t("step4Active")
+                    : t("step4")}
               </div>
               <div
                 className={cn(
@@ -1055,7 +1061,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   activeStep === "4" ? "text-white" : "text-slate-900",
                 )}
               >
-                Vận chuyển &amp; ePOD
+                {t("stepTransport")}
               </div>
             </div>
           </button>
@@ -1084,17 +1090,17 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
-                  Vận đơn {shortShipmentCode}
+                  {t("shipmentHeading", { shortShipmentCode })}
                 </h2>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-[11px] font-bold text-[#2563EB]">
                   <span className="size-1.5 rounded-full bg-[#2563EB]" />
                   <span>
                     {shipment.status === "CREATED" &&
                     !shipment.assigned_driver_id
-                      ? "CREATED (KHỞI TẠO, CHỜ ĐIỀU PHỐI)"
+                      ? t("statusAwaitingDispatch")
                       : shipment.status === "CREATED" &&
                           shipment.assigned_driver_id
-                        ? "ASSIGNED (ĐÃ GÁN TÀI XẾ)"
+                        ? t("statusDriverAssigned")
                         : `${shipment.status} (${tStatus(shipment.status)})`}
                   </span>
                 </span>
@@ -1106,26 +1112,30 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
 
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                 <span>
-                  Lô hàng:{" "}
+                  {t("lotLabel")}{" "}
                   <strong className="font-mono text-slate-900">
                     {shipment.lot.lot_number}
                   </strong>
                 </span>
                 <span>•</span>
                 <span>
-                  Sản phẩm:{" "}
+                  {t("productLabel")}{" "}
                   <strong className="text-slate-900">
                     {shipment.product.name}
                   </strong>{" "}
-                  ({formatQuantity(shipment.quantity, locale)} thùng)
+                  {t("cases", {
+                    quantity: formatQuantity(shipment.quantity, locale),
+                  })}
                 </span>
               </div>
 
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#2563EB]">
                 <Thermometer className="size-3.5" />
                 <span>
-                  Yêu cầu bảo quản: {formatTemperature(minTemp)} –{" "}
-                  {formatTemperature(maxTemp)}
+                  {t("storageRange", {
+                    minTemp: formatTemperature(minTemp, locale),
+                    maxTemp: formatTemperature(maxTemp, locale),
+                  })}
                 </span>
               </div>
             </div>
@@ -1133,7 +1143,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
             <div className="min-w-72 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 text-xs">
               <div className="space-y-2">
                 <div>
-                  <span className="text-slate-500">Điểm nhận: </span>
+                  <span className="text-slate-500">{t("originLabel")} </span>
                   <strong className="text-slate-900">
                     {shipment.origin.name}
                   </strong>
@@ -1142,7 +1152,9 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   </div>
                 </div>
                 <div className="border-t border-slate-200/70 pt-2">
-                  <span className="text-slate-500">Điểm giao: </span>
+                  <span className="text-slate-500">
+                    {t("destinationLabel")}{" "}
+                  </span>
                   <strong className="text-slate-900">
                     {shipment.destination.name}
                   </strong>
@@ -1151,7 +1163,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   </div>
                 </div>
                 <div className="border-t border-slate-200/70 pt-1.5 font-mono text-[11px] font-bold text-slate-500">
-                  Khoảng cách: {routeKm} KM
+                  {t("distance", { routeKm })}
                 </div>
               </div>
             </div>
@@ -1171,17 +1183,17 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   </span>
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900">
-                      1. Điều Phối Hãng Vận Tải (Carrier)
+                      {t("carrierSection")}
                     </h3>
                     <p className="text-xs font-medium text-slate-400">
-                      Ủy thác trách nhiệm chuỗi cung ứng cho đơn vị vận chuyển
+                      {t("carrierSectionHint")}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
                   <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                    PHƯƠNG THỨC VẬN CHUYỂN
+                    {t("transportMode")}
                   </span>
                   <div className="grid grid-cols-2 gap-3">
                     <button
@@ -1197,7 +1209,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-extrabold text-slate-900">
-                          Thuê 3PL Đối Tác
+                          {t("externalCarrier")}
                         </span>
                         <span
                           className={cn(
@@ -1209,7 +1221,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                         />
                       </div>
                       <div className="mt-0.5 text-[11px] text-slate-500">
-                        Tenant Directory 3PL ủy thác
+                        {t("externalCarrierHint")}
                       </div>
                     </button>
 
@@ -1227,7 +1239,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-extrabold text-slate-900">
-                          Đội Xe Nội Bộ
+                          {t("internalFleet")}
                         </span>
                         <span
                           className={cn(
@@ -1240,7 +1252,9 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                         />
                       </div>
                       <div className="mt-0.5 text-[11px] text-slate-500">
-                        Hạm đội xe {ownerParticipant?.tenant_code ?? "OWNER"}
+                        {t("internalFleetHint", {
+                          tenantCode: ownerParticipant?.tenant_code ?? "OWNER",
+                        })}
                       </div>
                     </button>
                   </div>
@@ -1251,7 +1265,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                     htmlFor={carrierInputId}
                     className="text-xs font-bold text-slate-700"
                   >
-                    Mã Tenant Directory Đối Tác
+                    {t("carrierCodeLabel")}
                   </label>
                   <div className="flex gap-2">
                     <div className="relative flex-1">
@@ -1278,7 +1292,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       }
                       className="h-10 rounded-xl bg-[#0F172A] px-4 text-xs font-bold text-white hover:bg-[#1E293B]"
                     >
-                      Tra Cứu
+                      {t("lookUp")}
                     </Button>
                   </div>
                 </div>
@@ -1298,13 +1312,16 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                                 carrierParticipant?.legal_name}
                             </span>
                             <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#2563EB]">
-                              ACTIVE
+                              {t("active")}
                             </span>
                           </div>
                           <div className="mt-0.5 font-mono text-[11px] font-semibold text-slate-500">
-                            Mã:{" "}
-                            {resolvedCarrierTenant?.code ??
-                              carrierParticipant?.tenant_code}
+                            {t("tenantCodeLabel", {
+                              resolvedCarrierTenantCode:
+                                resolvedCarrierTenant?.code ??
+                                carrierParticipant?.tenant_code ??
+                                "—",
+                            })}
                           </div>
                         </div>
                       </div>
@@ -1318,8 +1335,9 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800">
                   <CheckCircle2 className="size-4 text-emerald-600" />
                   <span>
-                    Đã ủy thác cho{" "}
-                    {carrierParticipant?.tenant_code ?? "CARRIER"}
+                    {t("assignedTo", {
+                      tenantCode: carrierParticipant?.tenant_code ?? "CARRIER",
+                    })}
                   </span>
                 </div>
               ) : (
@@ -1336,7 +1354,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   <span>
                     {assignCarrierMutation.isPending
                       ? tApp("saving")
-                      : "Xác nhận & Ủy thác Hãng vận tải"}
+                      : t("assignCarrierSubmit")}
                   </span>
                 </Button>
               )}
@@ -1354,24 +1372,25 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   </span>
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900">
-                      2. Phân Bổ &amp; Gán Tài Xế (Driver)
+                      {t("driverSection")}
                     </h3>
                     <p className="text-xs font-medium text-slate-400">
-                      Chỉ định nhân sự vận hành phương tiện và tiếp nhận cảm
-                      biến
+                      {t("driverSectionHint")}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 text-xs">
                   <div>
-                    <span className="text-slate-500">Đơn vị chủ quản: </span>
+                    <span className="text-slate-500">
+                      {t("managingCompany")}{" "}
+                    </span>
                     <strong className="font-mono text-slate-900">
                       {carrierParticipant?.tenant_code ?? "—"}
                     </strong>
                   </div>
                   <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#2563EB]">
-                    {activeDrivers.length} TÀI XẾ KHẢ DỤNG
+                    {t("driversAvailable", { count: activeDrivers.length })}
                   </span>
                 </div>
 
@@ -1380,7 +1399,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                     htmlFor={driverSelectId}
                     className="text-xs font-bold text-slate-700"
                   >
-                    Lựa chọn Tài Xế Phụ Trách
+                    {t("driverInCharge")}
                   </label>
                   <Select
                     value={selectedDriverId}
@@ -1394,7 +1413,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       <SelectValue
                         placeholder={
                           shipment.assigned_driver_id
-                            ? (assignedDriverName ?? "Tài xế đã phân công")
+                            ? (assignedDriverName ?? t("driverAssigned"))
                             : t("selectDriverPlaceholder")
                         }
                       />
@@ -1429,28 +1448,33 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className="truncate text-xs font-extrabold text-slate-900">
-                            {driverCardName ?? "Tài xế đã phân công"}
+                            {driverCardName ?? t("driverAssigned")}
                           </span>
                           <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#2563EB]">
                             {selectedDriverObj?.is_active !== false
-                              ? "ACTIVE"
-                              : "INACTIVE"}
+                              ? t("active")
+                              : t("inactive")}
                           </span>
                         </div>
                         {selectedDriverObj ? (
                           <div className="mt-1 space-y-0.5 text-[11px] font-medium text-slate-500">
                             <div>Email: {selectedDriverObj.email}</div>
                             <div>
-                              SĐT: {selectedDriverObj.phone ?? "Chưa cập nhật"}{" "}
-                              • Vai trò: {selectedDriverObj.role}
+                              {t("driverContact", {
+                                selectedDriverObjPhone:
+                                  selectedDriverObj.phone ?? t("notProvided"),
+                                role: selectedDriverObj.role,
+                              })}
                             </div>
                           </div>
                         ) : (
                           <div className="mt-1 text-[11px] font-medium text-slate-500">
-                            Đơn vị vận tải:{" "}
-                            {carrierParticipant?.legal_name ??
-                              carrierParticipant?.tenant_code ??
-                              "—"}
+                            {t("driverCompany", {
+                              carrierParticipantLegalName:
+                                carrierParticipant?.legal_name ??
+                                carrierParticipant?.tenant_code ??
+                                "—",
+                            })}
                           </div>
                         )}
                       </div>
@@ -1459,11 +1483,11 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                     <div className="mt-3 border-t border-slate-200/70 pt-2.5 text-[11px] text-slate-600">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-slate-700 uppercase">
-                          YÊU CẦU DẢI NHIỆT BẢO QUẢN LÔ HÀNG
+                          {t("requiredRange")}
                         </span>
                         <span className="font-mono font-bold text-[#2563EB]">
-                          {formatTemperature(minTemp)} –{" "}
-                          {formatTemperature(maxTemp)}
+                          {formatTemperature(minTemp, locale)} –{" "}
+                          {formatTemperature(maxTemp, locale)}
                         </span>
                       </div>
                     </div>
@@ -1489,8 +1513,16 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   )}
                   <span>
                     {shipment.assigned_driver_id
-                      ? `${carrierParticipant?.tenant_code ?? "Đối tác vận tải"} đã phân công tài xế. Bạn có thể chuyển sang Bước 3 để cấp mã Pickup Code.`
-                      : `Đang chờ ${carrierParticipant?.tenant_code ?? "đối tác vận tải"} đăng nhập và phân công tài xế trước khi cấp mã Pickup Code ở Bước 3.`}
+                      ? t("carrierDriverReady", {
+                          tenantCode:
+                            carrierParticipant?.tenant_code ??
+                            t("carrierPartner"),
+                        })
+                      : t("carrierDriverPending", {
+                          tenantCode:
+                            carrierParticipant?.tenant_code ??
+                            t("carrierPartnerInline"),
+                        })}
                   </span>
                 </div>
               ) : (
@@ -1515,7 +1547,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   selectedDriverId === shipment.assigned_driver_id ? (
                     <>
                       <CheckCircle2 className="size-4" />
-                      <span>Đã gán tài xế cho vận đơn</span>
+                      <span>{t("driverAssignedToShipment")}</span>
                     </>
                   ) : (
                     <>
@@ -1524,8 +1556,8 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                         {assignDriverMutation.isPending
                           ? tApp("saving")
                           : shipment.assigned_driver_id
-                            ? "Cập nhật Tài xế khác"
-                            : "Gán Tài Xế cho Vận Đơn"}
+                            ? t("changeDriver")
+                            : t("assignDriver")}
                       </span>
                     </>
                   )}
@@ -1539,11 +1571,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-6 py-4">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900">
-                  Bảng Đối Tác Tham Gia Vận Đơn (Shipment Participants)
+                  {t("participantsTitle")}
                 </h3>
                 <p className="text-xs font-medium text-slate-400">
-                  Danh sách pháp nhân và nhân sự có thẩm quyền trong chuỗi ủy
-                  thác vận tải EPCIS 2.0
+                  {t("participantsHint")}
                 </p>
               </div>
               <Button
@@ -1557,19 +1588,21 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 className="h-8 rounded-lg border-slate-200 text-xs font-bold"
               >
                 <RefreshCw className="size-3.5" />
-                <span>Làm mới</span>
+                <span>{t("refresh")}</span>
               </Button>
             </div>
 
             <Table>
               <TableHeader>
                 <TableRow className="bg-slate-50/80 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                  <TableHead className="pl-6">VAI TRÒ</TableHead>
-                  <TableHead>TÊN CÔNG TY</TableHead>
-                  <TableHead>MÃ TENANT</TableHead>
-                  <TableHead>ĐỊA ĐIỂM / NHÂN SỰ</TableHead>
-                  <TableHead>THỜI ĐIỂM THAM GIA</TableHead>
-                  <TableHead className="pr-6">TRẠNG THÁI ỦY NHIỆM</TableHead>
+                  <TableHead className="pl-6">{t("participantRole")}</TableHead>
+                  <TableHead>{t("participantCompany")}</TableHead>
+                  <TableHead>{t("participantCode")}</TableHead>
+                  <TableHead>{t("participantPlace")}</TableHead>
+                  <TableHead>{t("participantJoined")}</TableHead>
+                  <TableHead className="pr-6">
+                    {t("participantStatus")}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1598,7 +1631,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                           )}
                         >
                           <span className="size-1.5 rounded-full bg-current" />
-                          <span>{p.role}</span>
+                          <span>{tParty(p.role)}</span>
                         </span>
                       </TableCell>
 
@@ -1629,7 +1662,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                               {shipment.origin.name}
                             </div>
                             <div className="text-[11px] text-slate-400">
-                              Kho xuất phát
+                              {t("originFacility")}
                             </div>
                           </div>
                         )}
@@ -1637,8 +1670,8 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                           <div>
                             <div className="font-bold text-slate-800">
                               {assignedDriverName
-                                ? `${assignedDriverName} (Tài xế)`
-                                : "Chưa gán tài xế"}
+                                ? t("driverSuffix", { assignedDriverName })
+                                : t("noDriver")}
                             </div>
                             {assignedDriverObj && (
                               <div className="text-[11px] text-slate-400">
@@ -1654,13 +1687,13 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                               {shipment.destination.name}
                             </div>
                             <div className="text-[11px] text-slate-400">
-                              Kho nhận hàng
+                              {t("destinationFacility")}
                             </div>
                           </div>
                         )}
                         {p.role === "INSPECTOR" && (
                           <div className="font-bold text-slate-800">
-                            Đơn vị kiểm toán độc lập
+                            {t("independentAuditor")}
                           </div>
                         )}
                       </TableCell>
@@ -1671,13 +1704,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
 
                       <TableCell className="py-3.5 pr-6">
                         <span className="inline-flex rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#2563EB]">
-                          {p.role === "OWNER"
-                            ? "ORIGIN_ISSUER"
-                            : p.role === "CARRIER"
-                              ? "DELEGATED_ACTIVE"
-                              : p.role === "CONSIGNEE"
-                                ? "AWAITING_RECEIVAL"
-                                : "AUDITOR"}
+                          {t(`participantStates.${p.role}`)}
                         </span>
                       </TableCell>
                     </TableRow>
@@ -1698,7 +1725,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   className="text-xs font-bold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                 >
                   <XCircle className="size-4" />
-                  <span>Hủy Vận Đơn</span>
+                  <span>{t("cancelShipment")}</span>
                 </Button>
               )}
             </div>
@@ -1709,7 +1736,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 variant="outline"
                 className="h-10 rounded-xl border-slate-200 text-xs font-bold text-slate-700"
               >
-                <Link href="/shipments">← Quay lại Danh sách</Link>
+                <Link href="/shipments">{t("backToListArrow")}</Link>
               </Button>
               {isCarrierOnly ? (
                 <Button
@@ -1717,7 +1744,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   onClick={() => selectStep("4")}
                   className="h-10 gap-2 rounded-xl bg-[#0F172A] px-5 text-xs font-bold text-white hover:bg-[#1E293B]"
                 >
-                  <span>Theo dõi Hành trình &amp; Hash Chain</span>
+                  <span>{t("openJourney")}</span>
                   <ArrowRight className="size-4" />
                 </Button>
               ) : (
@@ -1726,7 +1753,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   onClick={() => selectStep("3")}
                   className="h-10 gap-2 rounded-xl bg-[#0F172A] px-5 text-xs font-bold text-white hover:bg-[#1E293B]"
                 >
-                  <span>Cấp mã lấy hàng tại Dock</span>
+                  <span>{t("openPickup")}</span>
                   <ArrowRight className="size-4" />
                 </Button>
               )}
@@ -1748,13 +1775,15 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               <div className="flex items-start gap-2.5">
                 <Clock className="mt-0.5 size-4.5 shrink-0 text-amber-600" />
                 <div className="space-y-0.5">
-                  <p className="font-extrabold">
-                    Chưa thể cấp mã Pickup Code — Đang chờ gán Tài xế
-                  </p>
+                  <p className="font-extrabold">{t("pickupBlockedTitle")}</p>
                   <p className="font-medium text-amber-900">
                     {hasExternalCarrier(shipment)
-                      ? `Vận đơn đã ủy thác cho ${carrierParticipant?.tenant_code ?? "đối tác vận tải"}. Vui lòng chờ đối tác vận tải phân công tài xế rồi bấm Làm mới.`
-                      : "Vui lòng quay lại Bước 2 để phân công tài xế nội bộ trước khi cấp mã Pickup Code."}
+                      ? t("pickupBlockedCarrier", {
+                          tenantCode:
+                            carrierParticipant?.tenant_code ??
+                            t("carrierPartnerInline"),
+                        })
+                      : t("pickupBlockedInternal")}
                   </p>
                 </div>
               </div>
@@ -1772,7 +1801,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                     detailQuery.isFetching && "animate-spin",
                   )}
                 />
-                <span>Làm mới trạng thái</span>
+                <span>{t("refreshStatus")}</span>
               </Button>
             </div>
           )}
@@ -1780,7 +1809,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
           <div className="grid grid-cols-1 gap-4 rounded-2xl bg-[#0F172A] p-5 text-white shadow-sm lg:grid-cols-3">
             <div className="space-y-1.5 border-b border-slate-800 pb-4 lg:border-r lg:border-b-0 lg:pr-4 lg:pb-0">
               <div className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                SSCC PALLET LÔ HÀNG LẠNH
+                {t("palletSscc")}
               </div>
               <div className="font-mono text-base font-extrabold tracking-wide text-white">
                 (00) {formatSscc(shipment.sscc)}
@@ -1788,9 +1817,11 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               <div className="flex items-center gap-1.5 text-xs text-slate-300">
                 <QrCode className="size-3.5 text-blue-400" />
                 <span>
-                  Batch: {shipment.lot.lot_number} •{" "}
-                  {formatQuantity(shipment.quantity, locale)} thùng{" "}
-                  {shipment.product.name}
+                  {t("palletSummary", {
+                    lotNumber: shipment.lot.lot_number,
+                    quantity: formatQuantity(shipment.quantity, locale),
+                    productName: shipment.product.name,
+                  })}
                 </span>
               </div>
             </div>
@@ -1798,10 +1829,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
             <div className="space-y-1.5 border-b border-slate-800 pb-4 lg:border-r lg:border-b-0 lg:px-2 lg:pb-0">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                  ĐIỂM TẬP KẾT XUẤT HÀNG
-                </span>
-                <span className="rounded bg-blue-500/20 px-2 py-0.5 text-[10px] font-bold text-blue-300">
-                  • SẴN SÀNG
+                  {t("pickupPlace")}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-sm font-extrabold text-white">
@@ -1809,29 +1837,33 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 <span>{shipment.origin.name}</span>
               </div>
               <div className="font-mono text-xs text-slate-400">
-                (GLN {shipment.origin.gln} · Bán kính{" "}
-                {shipment.origin.geo_fence_radius_meters}m)
+                {t("geofenceSummary", {
+                  originGln: shipment.origin.gln,
+                  geoFenceRadiusMeters: shipment.origin.geo_fence_radius_meters,
+                })}
               </div>
             </div>
 
             <div className="space-y-1.5 lg:pl-2">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                  PHƯƠNG TIỆN &amp; TÀI XẾ TIẾP NHẬN
+                  {t("vehicleAndDriver")}
                 </span>
                 <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300">
-                  {shipment.assigned_driver_id ? "Đã định danh" : "Chưa gán"}
+                  {shipment.assigned_driver_id
+                    ? t("identified")
+                    : t("notAssigned")}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-sm font-extrabold text-white">
                 <Truck className="size-4 text-blue-400" />
-                <span>{assignedDriverName ?? "Chưa phân công tài xế"}</span>
+                <span>{assignedDriverName ?? t("noDriver")}</span>
               </div>
               <div className="text-xs text-slate-400">
                 {carrierParticipant?.legal_name} (
                 {carrierParticipant?.tenant_code})
                 {assignedDriverObj?.phone
-                  ? ` • SĐT: ${assignedDriverObj.phone}`
+                  ? ` ${t("driverPhoneSuffix", { assignedDriverObjPhone: assignedDriverObj.phone })}`
                   : ""}
               </div>
             </div>
@@ -1844,12 +1876,12 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               <div className="space-y-5 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
                 <div className="flex items-center gap-2 text-xs font-extrabold tracking-wider text-slate-800 uppercase">
                   <span className="size-2.5 rounded-full bg-[#2563EB]" />
-                  <span>TRÌNH TẠO &amp; HIỂN THỊ MÃ LẤY HÀNG</span>
+                  <span>{t("pickupCodePanel")}</span>
                 </div>
 
                 <div className="rounded-2xl border border-blue-200/80 bg-blue-50/40 p-6 text-center">
                   <div className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                    MÃ XÁC NHẬN BÀN GIAO CỬA DOCK (OTP 6 CHỮ SỐ)
+                    {t("pickupCodeCaption")}
                   </div>
 
                   {/* 6 OTP Digit Boxes */}
@@ -1884,7 +1916,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                         <Copy className="size-3.5" />
                       )}
                       <span>
-                        {copiedKey === "otp" ? "Đã sao chép" : "Sao chép mã"}
+                        {copiedKey === "otp" ? t("copied") : t("copyCode")}
                       </span>
                     </Button>
 
@@ -1899,7 +1931,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       className="h-9 rounded-xl border-slate-200 bg-white text-xs font-bold text-slate-700"
                     >
                       <RefreshCw className="size-3.5" />
-                      <span>Làm mới màn hình</span>
+                      <span>{t("refreshScreen")}</span>
                     </Button>
                   </div>
 
@@ -1909,15 +1941,20 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       <Clock className="size-5 shrink-0 text-[#2563EB]" />
                       <div>
                         <div className="text-[10px] font-bold text-slate-400 uppercase">
-                          THỜI GIAN HIỆU LỰC
+                          {t("validity")}
                         </div>
                         <div className="font-mono text-base font-extrabold text-slate-900">
                           {issuedPickupCode ? formattedCountdown : "15:00"}
                         </div>
                         <div className="text-[10px] font-medium text-slate-400">
                           {issuedPickupCode
-                            ? `Hết hạn: ${formatDateTime(issuedPickupCode.expires_at, locale).display}`
-                            : "Có hiệu lực 15 phút sau khi cấp"}
+                            ? t("expiresAt", {
+                                expiresAt: formatDateTime(
+                                  issuedPickupCode.expires_at,
+                                  locale,
+                                ).display,
+                              })
+                            : t("validityHint")}
                         </div>
                       </div>
                     </div>
@@ -1926,13 +1963,16 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       <ShieldCheck className="size-5 shrink-0 text-[#2563EB]" />
                       <div>
                         <div className="text-[10px] font-bold text-slate-400 uppercase">
-                          SỐ LẦN THỬ CHO PHÉP
+                          {t("attemptsTitle")}
                         </div>
                         <div className="font-mono text-base font-extrabold text-slate-900">
-                          {issuedPickupCode?.attempts_allowed ?? 5} / 5 lượt
+                          {t("attemptsAllowed", {
+                            attemptsAllowed:
+                              issuedPickupCode?.attempts_allowed ?? 5,
+                          })}
                         </div>
                         <div className="text-[10px] font-medium text-slate-400">
-                          Tự động khóa sau 5 lần nhập sai
+                          {t("attemptsHint")}
                         </div>
                       </div>
                     </div>
@@ -1942,23 +1982,20 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 {/* Security Rule Notice */}
                 <div className="rounded-xl border border-blue-200/80 bg-blue-50/40 p-4 text-xs leading-relaxed text-slate-600">
                   <div className="font-bold text-slate-900">
-                    ⓘ Quy trình bảo mật xuất kho theo tiêu chuẩn GS1 &amp;
-                    EPCIS:
+                    {t("pickupRulesTitle")}
                   </div>
                   <p className="mt-1">
-                    Mã 6 chữ số này chỉ hiển thị một lần duy nhất tại bảng điều
-                    khiển này và được mã hóa bảo mật{" "}
-                    <code className="font-mono font-bold">HMAC-SHA256</code>{" "}
-                    trên máy chủ phân quyền. Thủ kho đọc hoặc giao tiếp đối soát
-                    trực tiếp cho tài xế tại cửa xuất kho. Mã sẽ tự động bị hủy
-                    vô hiệu hóa ngay lập tức nếu gán đổi tài xế, hủy vận đơn
-                    hoặc quá hạn 15 phút.
+                    {t.rich("pickupRules", {
+                      code: (chunks) => (
+                        <code className="font-mono font-bold">{chunks}</code>
+                      ),
+                    })}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                   <div className="text-xs font-medium text-slate-500">
-                    Người thao tác:{" "}
+                    {t("operator")}{" "}
                     <strong className="text-slate-900">
                       {user?.full_name}
                     </strong>
@@ -1977,8 +2014,8 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       <KeyRound className="size-3.5" />
                       <span>
                         {issuedPickupCode
-                          ? "Cấp lại mã mới"
-                          : "Cấp mã Pickup Code"}
+                          ? t("issueNewCode")
+                          : t("issuePickupCode")}
                       </span>
                     </Button>
                     <Button
@@ -1987,7 +2024,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       onClick={() => selectStep("4")}
                       className="h-10 gap-1.5 rounded-xl border-slate-200 text-xs font-bold"
                     >
-                      <span>Sang Bước 4</span>
+                      <span>{t("goToStep4")}</span>
                       <ArrowRight className="size-3.5" />
                     </Button>
                   </div>
@@ -1998,13 +2035,13 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
                 <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
                   <Radio className="size-4 text-[#2563EB]" />
-                  <span>Nhật Ký Tương Tác Tài Xế (Driver PWA Telemetry)</span>
+                  <span>{t("driverActivity")}</span>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-center">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">
-                      1. QUÉT PALLET SSCC
+                      {t("checkSscc")}
                     </div>
                     <div
                       className={cn(
@@ -2015,14 +2052,14 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       )}
                     >
                       {shipment.picked_up_at
-                        ? "✓ Đã quét khớp"
-                        : "Chờ tài xế quét"}
+                        ? t("ssccMatched")
+                        : t("ssccPending")}
                     </div>
                   </div>
 
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-center">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">
-                      2. NHẬP TOKEN DOCK
+                      {t("checkCode")}
                     </div>
                     <div
                       className={cn(
@@ -2033,16 +2070,18 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       )}
                     >
                       {shipment.picked_up_at
-                        ? "✓ Đã xác thực OTP"
+                        ? t("codeVerified")
                         : issuedPickupCode
-                          ? `Chờ nhập [${issuedPickupCode.code}]`
-                          : "Chờ cấp mã"}
+                          ? t("codePending", {
+                              issuedPickupCodeCode: issuedPickupCode.code,
+                            })
+                          : t("codeNotIssued")}
                     </div>
                   </div>
 
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-center">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">
-                      3. TỌA ĐỘ GPS (WGS-84)
+                      {t("checkGps")}
                     </div>
                     <div className="mt-1 font-mono text-[11px] font-bold text-slate-800">
                       {pickupPosition?.latitude !== undefined &&
@@ -2067,18 +2106,12 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       hash={evt.event_hash.slice(0, 12)}...
                     </div>
                   ))}
-                  {issuedPickupCode && (
-                    <div className="text-emerald-400">
-                      [{new Date().toISOString().slice(11, 19)} UTC] HTTP POST
-                      /api/v1/shipments/{shipment.id.slice(0, 8)}.../pickup-code
-                      issued. HMAC hash saved (expires{" "}
-                      {issuedPickupCode.expires_at.slice(11, 19)} UTC).
-                    </div>
-                  )}
                   {!shipment.picked_up_at && (
                     <div className="text-amber-300">
-                      [WAITING] Driver PWA confirmation at{" "}
-                      {shipment.origin.name} (GLN {shipment.origin.gln})...
+                      {t("waitingForDriver", {
+                        originName: shipment.origin.name,
+                        originGln: shipment.origin.gln,
+                      })}
                     </div>
                   )}
                 </div>
@@ -2091,7 +2124,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
                   <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
                     <FileText className="size-4 text-[#2563EB]" />
-                    <span>Phiếu Bàn Giao Cửa Dock Xuất</span>
+                    <span>{t("dockSlip")}</span>
                   </div>
                   <span className="font-mono text-[10px] font-bold text-slate-400">
                     SSCC-{shipment.sscc.slice(-6)}
@@ -2101,13 +2134,16 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 <div className="mt-4 flex items-start justify-between gap-3 border-b border-dashed border-slate-200 pb-4">
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900 uppercase">
-                      PHIẾU XUẤT KHO LẠNH DOCK
+                      {t("dockSlipTitle")}
                     </h3>
                     <div className="text-[11px] font-medium text-slate-400">
-                      Cold Chain Handover Release Voucher
+                      {t("dockSlipSubtitle")}
                     </div>
                     <div className="mt-1 text-xs font-bold text-[#2563EB]">
-                      Đơn vị: {ownerParticipant?.legal_name}
+                      {t("company", {
+                        ownerParticipantLegalName:
+                          ownerParticipant?.legal_name ?? "—",
+                      })}
                     </div>
                   </div>
                   <div className="flex flex-col items-center rounded-lg border border-slate-200 bg-white p-2">
@@ -2117,32 +2153,34 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       aria-label={`GS1-128 ${shipment.sscc}`}
                     />
                     <span className="mt-1 font-mono text-[9px] font-bold text-slate-400">
-                      SCAN VERIFY
+                      {t("scanToVerify")}
                     </span>
                   </div>
                 </div>
 
                 <dl className="mt-4 space-y-2 text-xs">
                   <div className="flex justify-between">
-                    <dt className="text-slate-500">Số vận đơn:</dt>
+                    <dt className="text-slate-500">{t("shipmentNumber")}</dt>
                     <dd className="font-mono font-bold text-slate-900">
                       {shortShipmentCode}
                     </dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-500">Cơ sở xuất hàng:</dt>
+                    <dt className="text-slate-500">
+                      {t("originFacilityLabel")}
+                    </dt>
                     <dd className="font-bold text-slate-900">
                       {shipment.origin.name}
                     </dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-500">Đơn vị vận tải:</dt>
+                    <dt className="text-slate-500">{t("carrierLabel")}</dt>
                     <dd className="font-mono font-bold text-slate-900">
                       {carrierParticipant?.tenant_code}
                     </dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-500">Giờ khởi tạo:</dt>
+                    <dt className="text-slate-500">{t("createdAtLabel")}</dt>
                     <dd className="font-mono font-bold text-slate-900">
                       {formatDateTime(shipment.created_at, locale).display}
                     </dd>
@@ -2151,7 +2189,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
 
                 <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-4">
                   <div className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                    BẢNG KIỂM TRA ĐIỀU KIỆN NGHIỆM THU XUẤT DOCK:
+                    {t("releaseChecks")}
                   </div>
 
                   <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs">
@@ -2159,19 +2197,34 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       <Snowflake className="size-4 text-[#2563EB]" />
                       <div>
                         <div className="font-bold text-slate-900">
-                          Nhiệt độ bảo quản:{" "}
+                          {t("storageTemperature")}{" "}
                           {currentTemp !== null
-                            ? formatTemperature(currentTemp)
-                            : `${formatTemperature(minTemp)} – ${formatTemperature(maxTemp)}`}
+                            ? formatTemperature(currentTemp, locale)
+                            : `${formatTemperature(minTemp, locale)} – ${formatTemperature(maxTemp, locale)}`}
                         </div>
                         <div className="text-[11px] text-slate-500">
-                          Tiêu chuẩn yêu cầu: {formatTemperature(minTemp)} đến{" "}
-                          {formatTemperature(maxTemp)}
+                          {t("requiredBetween", {
+                            minTemp: formatTemperature(minTemp, locale),
+                            maxTemp: formatTemperature(maxTemp, locale),
+                          })}
                         </div>
                       </div>
                     </div>
-                    <span className="rounded bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#2563EB]">
-                      ĐẠT CHUẨN
+                    <span
+                      className={cn(
+                        "shrink-0 rounded px-2 py-0.5 text-[10px] font-bold",
+                        currentTemp === null
+                          ? "bg-slate-200 text-slate-600"
+                          : isTempSafe
+                            ? "bg-blue-50 text-[#2563EB]"
+                            : "bg-rose-50 text-rose-700",
+                      )}
+                    >
+                      {currentTemp === null
+                        ? t("checkNoReading")
+                        : isTempSafe
+                          ? t("checkInRange")
+                          : t("checkOutOfRange")}
                     </span>
                   </div>
 
@@ -2180,16 +2233,27 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       <LocateFixed className="size-4 text-[#2563EB]" />
                       <div>
                         <div className="font-bold text-slate-900">
-                          Định vị Geo-fence: Vùng{" "}
-                          {shipment.origin.geo_fence_radius_meters}m
+                          {t("geofenceCheck", {
+                            geoFenceRadiusMeters:
+                              shipment.origin.geo_fence_radius_meters,
+                          })}
                         </div>
                         <div className="text-[11px] text-slate-500">
                           {shipment.origin.name} (GLN {shipment.origin.gln})
                         </div>
                       </div>
                     </div>
-                    <span className="rounded bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#2563EB]">
-                      HỢP LỆ
+                    <span
+                      className={cn(
+                        "shrink-0 rounded px-2 py-0.5 text-[10px] font-bold",
+                        shipment.picked_up_at
+                          ? "bg-blue-50 text-[#2563EB]"
+                          : "bg-slate-200 text-slate-600",
+                      )}
+                    >
+                      {shipment.picked_up_at
+                        ? t("checkPositionDone")
+                        : t("checkPositionPending")}
                     </span>
                   </div>
                 </div>
@@ -2198,7 +2262,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 <div className="mt-5 grid grid-cols-2 gap-3 text-center text-xs">
                   <div className="rounded-xl border border-dashed border-slate-200 p-3">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">
-                      THỦ KHO BÀN GIAO
+                      {t("handedOverBy")}
                     </div>
                     <div className="mt-2 font-extrabold text-[#2563EB]">
                       {user?.full_name}
@@ -2210,10 +2274,10 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
 
                   <div className="rounded-xl border border-dashed border-slate-200 p-3">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">
-                      TÀI XẾ TIẾP NHẬN
+                      {t("receivedBy")}
                     </div>
                     <div className="mt-2 font-extrabold text-[#2563EB]">
-                      {assignedDriverName ?? "Chưa gán tài xế"}
+                      {assignedDriverName ?? t("noDriver")}
                     </div>
                     <div className="mt-0.5 text-[10px] text-slate-400">
                       {carrierParticipant?.tenant_code}
@@ -2227,7 +2291,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                 >
                   <Link href={`/shipments/${shipment.id}/label`}>
                     <Printer className="size-4" />
-                    <span>In Phiếu Giao Nhận Dock</span>
+                    <span>{t("printDockSlip")}</span>
                   </Link>
                 </Button>
               </div>
@@ -2246,7 +2310,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
-                  Vận Đơn {shortShipmentCode}
+                  {t("shipmentHeading", { shortShipmentCode })}
                 </h2>
                 <span
                   className={cn(
@@ -2263,7 +2327,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   <span className="size-1.5 rounded-full bg-current" />
                   <span>
                     {shipment.status === "IN_TRANSIT"
-                      ? "ĐANG TRÊN ĐƯỜNG GIAO"
+                      ? t("statusOnTheWay")
                       : tStatus(shipment.status).toUpperCase()}
                   </span>
                 </span>
@@ -2277,7 +2341,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   </strong>
                 </span>
                 <span>
-                  Lô hàng:{" "}
+                  {t("lotLabel")}{" "}
                   <strong className="font-mono text-slate-900">
                     {shipment.lot.lot_number}
                   </strong>{" "}
@@ -2287,12 +2351,14 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               </div>
 
               <div className="text-xs text-slate-600">
-                Đơn vị vận chuyển:{" "}
+                {t("carrierLabel")}{" "}
                 <strong className="text-slate-900">
                   {carrierParticipant?.legal_name} (
                   {carrierParticipant?.tenant_code})
                 </strong>
-                {assignedDriverName ? ` · Tài xế: ${assignedDriverName}` : ""}
+                {assignedDriverName
+                  ? ` ${t("driverSuffixInline", { assignedDriverName })}`
+                  : ""}
               </div>
             </div>
 
@@ -2303,7 +2369,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               </span>
               <div>
                 <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                  <span>NHIỆT ĐỘ THÙNG XE</span>
+                  <span>{t("vehicleTemperature")}</span>
                   <span
                     className={cn(
                       "size-2 rounded-full",
@@ -2318,12 +2384,14 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   )}
                 >
                   {currentTemp !== null
-                    ? formatTemperature(currentTemp)
-                    : `${formatTemperature(minTemp)} ~ ${formatTemperature(maxTemp)}`}
+                    ? formatTemperature(currentTemp, locale)
+                    : `${formatTemperature(minTemp, locale)} ~ ${formatTemperature(maxTemp, locale)}`}
                 </div>
                 <div className="text-[11px] font-medium text-slate-400">
-                  (Chuẩn: {formatTemperature(minTemp)} ~{" "}
-                  {formatTemperature(maxTemp)})
+                  {t("allowedRange", {
+                    minTemp: formatTemperature(minTemp, locale),
+                    maxTemp: formatTemperature(maxTemp, locale),
+                  })}
                 </div>
               </div>
             </div>
@@ -2335,7 +2403,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
                   <Link2 className="size-4 text-[#2563EB]" />
-                  <span>Nhật Ký Sự Kiện (EPCIS 2.0 Hash Chain)</span>
+                  <span>{t("eventLog")}</span>
                 </div>
 
                 <Button
@@ -2349,8 +2417,8 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   <ShieldCheck className="size-3.5" />
                   <span>
                     {integrityMutation.isPending
-                      ? "Đang kiểm định..."
-                      : "Kiểm định Hash Chain"}
+                      ? t("verifyingIntegrity")
+                      : t("verifyIntegrity")}
                   </span>
                 </Button>
               </div>
@@ -2377,17 +2445,22 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       />
                       <span>
                         {integrityResult.valid
-                          ? "Chuỗi băm SHA-256 hợp lệ (RFC 8785 Canonical JSON Verified)"
-                          : `Phát hiện đứt gãy chuỗi băm tại sequence #${integrityResult.first_invalid_sequence}`}
+                          ? t("integrityOk")
+                          : t("integrityBroken", {
+                              firstInvalidSequence:
+                                integrityResult.first_invalid_sequence ?? 0,
+                            })}
                       </span>
                     </span>
                     <span className="font-mono">
-                      {integrityResult.event_count} sự kiện
+                      {t("eventCount", {
+                        eventCount: integrityResult.event_count,
+                      })}
                     </span>
                   </div>
                   {integrityResult.head_hash && (
                     <div className="mt-1.5 truncate font-mono text-[11px] text-slate-600">
-                      Head Hash: {integrityResult.head_hash}
+                      {t("headHash", { headHash: integrityResult.head_hash })}
                     </div>
                   )}
                 </div>
@@ -2432,32 +2505,70 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                         <div className="min-w-0 flex-1 space-y-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <h3 className="text-sm font-extrabold text-slate-900">
-                              {getEventDisplayTitle(evt.event_type)}
+                              {getEventDisplayTitle(evt.event_type, tEvents)}
                             </h3>
                             <span className="font-mono text-[11px] font-semibold text-slate-400">
-                              {evt.occurred_at.replace("T", " ").slice(0, 19)}{" "}
-                              UTC
+                              {formatDateTime(evt.occurred_at, locale).display}
                             </span>
                           </div>
 
                           <p className="text-xs leading-relaxed text-slate-600">
                             {evt.event_type === "shipment.created" &&
-                              `Khởi tạo vận đơn cho lô ${shipment.lot.lot_number} (${shipment.product.name}). Xuất từ ${shipment.origin.name} đến ${shipment.destination.name}.`}
+                              t("eventCreated", {
+                                lotNumber: shipment.lot.lot_number,
+                                productName: shipment.product.name,
+                                originName: shipment.origin.name,
+                                destinationName: shipment.destination.name,
+                              })}
                             {evt.event_type === "shipment.participant_added" &&
-                              `Điều phối và ủy thác vận chuyển cho đối tác ${carrierParticipant?.legal_name ?? ""}.`}
+                              t("eventCarrier", {
+                                carrierParticipantLegalName:
+                                  carrierParticipant?.legal_name ?? "",
+                              })}
                             {evt.event_type === "shipment.driver_assigned" &&
-                              `Phân công tài xế phụ trách vận đơn (${String(payload?.driver_name ?? assignedDriverName ?? "—")}).`}
+                              t("eventDriver", {
+                                driverName: String(
+                                  payload?.driver_name ??
+                                    assignedDriverName ??
+                                    "—",
+                                ),
+                              })}
                             {evt.event_type === "shipment.pickup_confirmed" &&
-                              `Tài xế đã quét mã SSCC và xác thực thành công mã OTP Pickup Dock tại ${shipment.origin.name}.`}
+                              t("eventPickup", {
+                                originName: shipment.origin.name,
+                              })}
                             {evt.event_type ===
                               "shipment.checkpoint_recorded" &&
-                              `Trạm trung chuyển ${String((payload?.facility as { name?: string } | undefined)?.name ?? "—")} quét xác nhận SSCC tại GLN ${String((payload?.facility as { gln?: string } | undefined)?.gln ?? "—")}.`}
+                              t("eventCheckpoint", {
+                                facilityName: String(
+                                  (
+                                    payload?.facility as
+                                      | { name?: string }
+                                      | undefined
+                                  )?.name ?? "—",
+                                ),
+                                facilityGln: String(
+                                  (
+                                    payload?.facility as
+                                      | { gln?: string }
+                                      | undefined
+                                  )?.gln ?? "—",
+                                ),
+                              })}
                             {evt.event_type === "shipment.delivery_confirmed" &&
-                              `Đối tác nhận hàng (${consigneeParticipant?.legal_name ?? ""}) đã quét xác nhận SSCC tại kho đích ${shipment.destination.name}.`}
+                              t("eventDelivery", {
+                                consigneeParticipantLegalName:
+                                  consigneeParticipant?.legal_name ?? "",
+                                destinationName: shipment.destination.name,
+                              })}
                             {evt.event_type === "shipment.cancelled" &&
-                              `Vận đơn đã bị hủy. Lý do: ${String(payload?.reason ?? "—")}`}
+                              t("eventCancelled", {
+                                reason: String(payload?.reason ?? "—"),
+                              })}
                             {evt.event_type === "shipment.recalled" &&
-                              `Lô hàng bị thu hồi khẩn cấp. Lý do: ${String(payload?.reason ?? "—")}`}
+                              t("eventRecalled", {
+                                reason: String(payload?.reason ?? "—"),
+                              })}
                           </p>
 
                           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -2467,8 +2578,12 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                                   GLN {shipment.origin.gln}
                                 </span>
                                 <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
-                                  {formatQuantity(shipment.quantity, locale)}{" "}
-                                  Thùng
+                                  {t("casesUnit", {
+                                    quantity: formatQuantity(
+                                      shipment.quantity,
+                                      locale,
+                                    ),
+                                  })}
                                 </span>
                               </>
                             )}
@@ -2478,7 +2593,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                                 <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
                                   GPS: {pos.latitude}, {pos.longitude}
                                   {pos.accuracy_meters !== undefined
-                                    ? ` (±${pos.accuracy_meters}m)`
+                                    ? ` (±${pos.accuracy_meters} m)`
                                     : ""}
                                 </span>
                               )}
@@ -2518,17 +2633,17 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                       <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <h3 className="text-sm font-bold text-slate-600">
-                            Đối tác nhận được Đơn hàng
+                            {t("pendingDelivery")}
                           </h3>
                           <span className="text-[11px] font-semibold text-slate-400">
-                            Đang chờ sự kiện tại đích
+                            {t("pendingAtDestination")}
                           </span>
                         </div>
                         <p className="text-xs text-slate-500">
-                          Chờ Thủ kho {shipment.destination.name} (GLN{" "}
-                          {shipment.destination.gln}) tiếp nhận, quét mã vạch
-                          SSCC, kiểm định điều kiện cảm biến và xác nhận đóng
-                          phiên vận đơn.
+                          {t("pendingDeliveryHint", {
+                            destinationName: shipment.destination.name,
+                            destinationGln: shipment.destination.gln,
+                          })}
                         </p>
 
                         {confirmDeliveryPerm.allowed && (
@@ -2540,7 +2655,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                               className="h-9 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700"
                             >
                               <PackageCheck className="size-4" />
-                              <span>Xác nhận Giao hàng (Confirm Delivery)</span>
+                              <span>{t("confirmDelivery")}</span>
                             </Button>
                           </div>
                         )}
@@ -2573,7 +2688,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   className="mt-2 h-11 w-full gap-2 rounded-xl bg-rose-700 text-xs font-extrabold text-white hover:bg-rose-800"
                 >
                   <AlertTriangle className="size-4" />
-                  <span>Báo Cáo Thu Hồi / Hủy Chuyến Khẩn Cấp</span>
+                  <span>{t("recallLot")}</span>
                 </Button>
               )}
             </aside>
@@ -2620,7 +2735,9 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
 
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-700">GPS Position</span>
+                <span className="font-bold text-slate-700">
+                  {t("gpsPosition")}
+                </span>
                 <Button
                   type="button"
                   size="sm"
@@ -2722,24 +2839,23 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2 text-rose-700">
               <ShieldAlert className="size-5" />
-              <span>Thu Hồi Khẩn Cấp Lô Hàng ({shipment.lot.lot_number})</span>
+              <span>
+                {t("recallTitle", { lotNumber: shipment.lot.lot_number })}
+              </span>
             </SheetTitle>
-            <SheetDescription>
-              Lệnh thu hồi khẩn cấp sẽ chuyển trạng thái lô hàng và toàn bộ các
-              vận đơn liên quan sang RECALLED ngay lập tức.
-            </SheetDescription>
+            <SheetDescription>{t("recallHint")}</SheetDescription>
           </SheetHeader>
           <form onSubmit={handleRecallLot} className="space-y-4 px-4">
             <ProblemBanner problem={actionProblem} />
             <div className="space-y-1.5">
               <label htmlFor={recallInputId} className="text-xs font-bold">
-                Lý do thu hồi khẩn cấp *
+                {t("recallReasonLabel")}
               </label>
               <Input
                 id={recallInputId}
                 value={recallReasonInput}
                 onChange={(e) => setRecallReasonInput(e.target.value)}
-                placeholder="VD: Phát hiện vi phạm chuỗi lạnh nghiêm trọng / nhiễm khuẩn..."
+                placeholder={t("recallReasonPlaceholder")}
               />
             </div>
             <SheetFooter className="px-0">
@@ -2754,9 +2870,7 @@ function ShipmentDetailContent({ shipmentId }: { shipmentId: string }) {
                   recallMutation.isPending
                 }
               >
-                {recallMutation.isPending
-                  ? tApp("saving")
-                  : "Xác nhận Thu hồi Khẩn cấp"}
+                {recallMutation.isPending ? tApp("saving") : t("recallSubmit")}
               </Button>
             </SheetFooter>
           </form>

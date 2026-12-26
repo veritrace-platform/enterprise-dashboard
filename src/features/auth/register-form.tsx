@@ -429,7 +429,10 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("tenantCode")}{" "}
-                  <abbr title="required" className="text-rose-500 no-underline">
+                  <abbr
+                    title={tAuth("required")}
+                    className="text-rose-500 no-underline"
+                  >
                     *
                   </abbr>
                 </label>
@@ -466,7 +469,10 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("taxCode")}{" "}
-                  <abbr title="required" className="text-rose-500 no-underline">
+                  <abbr
+                    title={tAuth("required")}
+                    className="text-rose-500 no-underline"
+                  >
                     *
                   </abbr>
                 </label>
@@ -506,7 +512,10 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("legalName")}{" "}
-                <abbr title="required" className="text-rose-500 no-underline">
+                <abbr
+                  title={tAuth("required")}
+                  className="text-rose-500 no-underline"
+                >
                   *
                 </abbr>
               </label>
@@ -541,7 +550,10 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("gcp")}{" "}
-                <abbr title="required" className="text-rose-500 no-underline">
+                <abbr
+                  title={tAuth("required")}
+                  className="text-rose-500 no-underline"
+                >
                   *
                 </abbr>
               </label>
@@ -637,7 +649,10 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("hqName")}{" "}
-                <abbr title="required" className="text-rose-500 no-underline">
+                <abbr
+                  title={tAuth("required")}
+                  className="text-rose-500 no-underline"
+                >
                   *
                 </abbr>
               </label>
@@ -673,7 +688,10 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("hqGln")}{" "}
-                  <abbr title="required" className="text-rose-500 no-underline">
+                  <abbr
+                    title={tAuth("required")}
+                    className="text-rose-500 no-underline"
+                  >
                     *
                   </abbr>
                 </label>
@@ -717,7 +735,10 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("hqCity")}{" "}
-                  <abbr title="required" className="text-rose-500 no-underline">
+                  <abbr
+                    title={tAuth("required")}
+                    className="text-rose-500 no-underline"
+                  >
                     *
                   </abbr>
                 </label>
@@ -756,7 +777,10 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("hqAddress")}{" "}
-                <abbr title="required" className="text-rose-500 no-underline">
+                <abbr
+                  title={tAuth("required")}
+                  className="text-rose-500 no-underline"
+                >
                   *
                 </abbr>
               </label>
@@ -792,7 +816,10 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("hqLatitude")}{" "}
-                  <abbr title="required" className="text-rose-500 no-underline">
+                  <abbr
+                    title={tAuth("required")}
+                    className="text-rose-500 no-underline"
+                  >
                     *
                   </abbr>
                 </label>
@@ -830,7 +857,10 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("hqLongitude")}{" "}
-                  <abbr title="required" className="text-rose-500 no-underline">
+                  <abbr
+                    title={tAuth("required")}
+                    className="text-rose-500 no-underline"
+                  >
                     *
                   </abbr>
                 </label>
@@ -870,7 +900,10 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("hqRadius")}{" "}
-                <abbr title="required" className="text-rose-500 no-underline">
+                <abbr
+                  title={tAuth("required")}
+                  className="text-rose-500 no-underline"
+                >
                   *
                 </abbr>
               </label>
@@ -981,7 +1014,10 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("adminFullName")}{" "}
-                  <abbr title="required" className="text-rose-500 no-underline">
+                  <abbr
+                    title={tAuth("required")}
+                    className="text-rose-500 no-underline"
+                  >
                     *
                   </abbr>
                 </label>
@@ -1020,7 +1056,10 @@ export function RegisterForm() {
                   className="block text-[12.5px] font-bold text-slate-800"
                 >
                   {tReg("adminPhone")}{" "}
-                  <abbr title="required" className="text-rose-500 no-underline">
+                  <abbr
+                    title={tAuth("required")}
+                    className="text-rose-500 no-underline"
+                  >
                     *
                   </abbr>
                 </label>
@@ -1058,7 +1097,10 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("adminEmail")}{" "}
-                <abbr title="required" className="text-rose-500 no-underline">
+                <abbr
+                  title={tAuth("required")}
+                  className="text-rose-500 no-underline"
+                >
                   *
                 </abbr>
               </label>
@@ -1092,7 +1134,10 @@ export function RegisterForm() {
                 className="block text-[12.5px] font-bold text-slate-800"
               >
                 {tReg("adminPassword")}{" "}
-                <abbr title="required" className="text-rose-500 no-underline">
+                <abbr
+                  title={tAuth("required")}
+                  className="text-rose-500 no-underline"
+                >
                   *
                 </abbr>
               </label>

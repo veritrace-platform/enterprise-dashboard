@@ -50,17 +50,17 @@ export function ProfileSettingsView() {
   const securityChecks = [
     {
       id: "current",
-      label: "Xác nhận mật khẩu hiện tại",
+      label: t("checkCurrent"),
       ok: hasCurrent,
     },
     {
       id: "length",
-      label: "Mật khẩu mới tối thiểu 12 ký tự",
+      label: t("checkLength"),
       ok: hasMinLength,
     },
     {
       id: "confirm",
-      label: "Nhập lại mật khẩu khớp hoàn toàn",
+      label: t("checkMatch"),
       ok: matchesConfirm,
     },
   ];
@@ -111,7 +111,7 @@ export function ProfileSettingsView() {
       {/* Breadcrumb + Header */}
       <div>
         <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-          <span>Quản trị Nền tảng</span>
+          <span>{t("breadcrumb")}</span>
           <span>›</span>
           <span>{t("title")}</span>
           <span>›</span>
@@ -305,7 +305,7 @@ export function ProfileSettingsView() {
             <div className="rounded-2xl bg-[#0F172A] p-5 text-white shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
-                  ACTIVE SESSION IDENTITY
+                  {t("sessionTitle")}
                 </span>
                 <RoleBadge
                   role={me.role}
@@ -319,7 +319,7 @@ export function ProfileSettingsView() {
                   {me.tenant.legal_name}
                 </p>
                 <p className="mt-0.5 font-mono text-xs text-slate-300">
-                  Tenant Code: {me.tenant.code}
+                  {t("sessionTenant", { tenantCode: me.tenant.code })}
                 </p>
 
                 <div className="mt-4 border-t border-white/10 pt-3">
@@ -333,7 +333,7 @@ export function ProfileSettingsView() {
               </div>
 
               <p className="mt-3 text-center text-[11px] font-medium text-slate-400">
-                Đổi mật khẩu sẽ tự động thu hồi các phiên Refresh Token cũ
+                {t("sessionHint")}
               </p>
             </div>
           )}
@@ -342,7 +342,7 @@ export function ProfileSettingsView() {
             <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
               <ClipboardCheck className="size-4 text-[#2563EB]" />
               <h2 className="text-sm font-extrabold text-slate-900">
-                Tiêu chuẩn Bảo mật Argon2id
+                {t("passwordChecks")}
               </h2>
             </div>
 
@@ -369,7 +369,7 @@ export function ProfileSettingsView() {
                         : "bg-amber-50 text-amber-700",
                     )}
                   >
-                    {item.ok ? "PASS" : "WAIT"}
+                    {item.ok ? tApp("checkPassed") : tApp("checkPending")}
                   </span>
                 </li>
               ))}

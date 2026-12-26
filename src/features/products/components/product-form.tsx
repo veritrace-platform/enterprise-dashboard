@@ -10,7 +10,7 @@ import {
   Shield,
   Thermometer,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 import { useSession } from "@/components/app-shell";
 import { ProblemBanner } from "@/components/problem-banner";
@@ -45,6 +45,7 @@ export function ProductFormView({
 }) {
   const { user } = useSession();
   const router = useRouter();
+  const locale = useLocale();
   const t = useTranslations("products");
   const tApp = useTranslations("app");
   const tErrors = useTranslations("errors");
@@ -212,7 +213,7 @@ export function ProductFormView({
       <header>
         <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
           <Link href="/catalog/products" className="hover:text-slate-700">
-            Danh mục chuẩn GS1
+            {t("breadcrumb")}
           </Link>
           <span>›</span>
           <span className="text-[#2563EB]">
@@ -254,7 +255,7 @@ export function ProductFormView({
                 <Package className="size-4" />
               </span>
               <legend className="text-sm font-extrabold text-slate-900">
-                Định danh Thương phẩm GTIN-14
+                {t("form.identitySection")}
               </legend>
             </div>
 
@@ -344,7 +345,7 @@ export function ProductFormView({
                 <Thermometer className="size-4" />
               </span>
               <legend className="text-sm font-extrabold text-slate-900">
-                Ngưỡng Giám sát Nhiệt độ Chuỗi lạnh
+                {t("form.rangeSection")}
               </legend>
             </div>
 
@@ -455,7 +456,7 @@ export function ProductFormView({
                   <QrCode className="size-4" />
                 </span>
                 <h2 className="text-sm font-extrabold text-slate-900">
-                  Cấu trúc GS1 GTIN-14
+                  {t("form.structureSection")}
                 </h2>
               </div>
               <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-mono text-[10px] font-bold text-[#2563EB]">
@@ -465,15 +466,18 @@ export function ProductFormView({
 
             <div className="mt-4 rounded-2xl bg-[#0F172A] p-5 text-center text-white">
               <div className="font-mono text-[10px] font-bold tracking-widest text-slate-400 uppercase">
-                GS1 AI (01) GLOBAL TRADE ITEM NUMBER
+                {t("form.gtinName")}
               </div>
               <div className="mt-2 font-mono text-lg font-extrabold tracking-wider text-white">
                 (01) {formatGtin14(normalizedGtin || `0${gcp}000018`)}
               </div>
               <div className="mt-2 text-[11px] font-medium text-blue-300">
                 {isTempValid
-                  ? `Dải lạnh chuẩn: ${formatTemperature(parsedMin)} – ${formatTemperature(parsedMax)}`
-                  : "Chưa thiết lập dải nhiệt hợp lệ"}
+                  ? t("form.rangeSummary", {
+                      parsedMin: formatTemperature(parsedMin, locale),
+                      parsedMax: formatTemperature(parsedMax, locale),
+                    })
+                  : t("form.rangeMissing")}
               </div>
             </div>
 
@@ -483,7 +487,7 @@ export function ProductFormView({
                   {normalizedGtin ? normalizedGtin.slice(0, 1) : "0"}
                 </div>
                 <div className="mt-0.5 text-[10px] font-medium text-slate-400">
-                  Indicator
+                  {t("form.partIndicator")}
                 </div>
               </div>
               <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-2">
@@ -491,7 +495,7 @@ export function ProductFormView({
                   {gcp}
                 </div>
                 <div className="mt-0.5 text-[10px] font-medium text-slate-400">
-                  GCP
+                  {t("form.partPrefix")}
                 </div>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2">
@@ -501,7 +505,7 @@ export function ProductFormView({
                     : "ItemRef"}
                 </div>
                 <div className="mt-0.5 text-[10px] font-medium text-slate-400">
-                  Item Ref
+                  {t("form.partItem")}
                 </div>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2">
@@ -511,7 +515,7 @@ export function ProductFormView({
                     : "Mod10"}
                 </div>
                 <div className="mt-0.5 text-[10px] font-medium text-slate-400">
-                  Check
+                  {t("form.partCheck")}
                 </div>
               </div>
             </div>
@@ -523,22 +527,22 @@ export function ProductFormView({
                 <ClipboardCheck className="size-4" />
               </span>
               <h2 className="text-sm font-extrabold text-slate-900">
-                Kiểm tra Ràng buộc Nghiệp vụ
+                {t("form.checksSection")}
               </h2>
             </div>
 
             <ul className="space-y-2.5 text-xs">
               {[
                 {
-                  label: `GTIN-14 khớp tiền tố GCP (${gcp}) & Check Digit Mod10`,
+                  label: t("form.checkGtin", { gcp }),
                   passed: mode === "edit" || Boolean(liveGtinCheck?.valid),
                 },
                 {
-                  label: "Tên thương phẩm không rỗng",
+                  label: t("form.checkName"),
                   passed: Boolean(name.trim()),
                 },
                 {
-                  label: "Ngưỡng nhiệt độ tối thiểu < tối đa",
+                  label: t("form.checkRange"),
                   passed: isTempValid,
                 },
               ].map((item) => (
@@ -563,7 +567,7 @@ export function ProductFormView({
                         : "bg-slate-200/70 text-slate-500",
                     )}
                   >
-                    {item.passed ? "PASS" : "WAIT"}
+                    {item.passed ? tApp("checkPassed") : tApp("checkPending")}
                   </span>
                 </li>
               ))}

@@ -47,17 +47,6 @@ const ROLE_OPTIONS: readonly Role[] = [
   "INSPECTOR",
 ];
 
-const ROLE_CAPABILITIES: Record<Role, string> = {
-  ADMIN:
-    "Toàn quyền quản trị doanh nghiệp, người dùng, danh mục GS1 và vận hành chuỗi lạnh.",
-  WAREHOUSE_MANAGER:
-    "Quản lý danh mục sản phẩm/địa điểm, lô hàng, tồn kho, chuyến hàng và thu hồi khẩn cấp.",
-  DRIVER:
-    "Vận hành chuyến hàng được phân công trên Driver Mobile PWA (nhận hàng, giao hàng).",
-  INSPECTOR:
-    "Quyền tra cứu, giám sát độc lập toàn bộ chuyến hàng, lô hàng và cảnh báo vi phạm nhiệt độ.",
-};
-
 export function UserFormView({
   mode,
   userId,
@@ -150,26 +139,26 @@ export function UserFormView({
   const preconditions = [
     {
       id: "email",
-      label: "Địa chỉ Email định danh hợp lệ",
+      label: t("form.checkEmail"),
       ok: emailOk,
     },
     ...(mode === "create"
       ? [
           {
             id: "password",
-            label: "Mật khẩu khởi tạo tối thiểu 12 ký tự",
+            label: t("form.checkPassword"),
             ok: passwordOk,
           },
         ]
       : []),
     {
       id: "fullName",
-      label: "Họ và tên nhân sự đã khai báo",
+      label: t("form.checkName"),
       ok: fullNameOk,
     },
     {
       id: "role",
-      label: `Phân quyền ABAC (${role})`,
+      label: t("form.checkRole", { role: tRole(role) }),
       ok: Boolean(role),
     },
   ];
@@ -241,7 +230,7 @@ export function UserFormView({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-            <span>Quản trị Nền tảng</span>
+            <span>{t("breadcrumb")}</span>
             <span>›</span>
             <Link href="/users" className="hover:text-slate-700">
               {t("title")}
@@ -296,10 +285,10 @@ export function UserFormView({
               </div>
               <div>
                 <legend className="text-sm font-extrabold text-slate-900">
-                  1. Định danh Tài khoản & Liên hệ
+                  {t("form.accountSection")}
                 </legend>
                 <p className="text-xs font-medium text-slate-500">
-                  Thông tin đăng nhập và hồ sơ nhân sự thuộc doanh nghiệp
+                  {t("form.accountSectionHint")}
                 </p>
               </div>
             </div>
@@ -370,7 +359,7 @@ export function UserFormView({
                   id={`${baseId}-fullName`}
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nguyễn Văn Bình"
+                  placeholder="Nguyen Van Binh"
                   aria-invalid={Boolean(fieldErrors.full_name)}
                   className="h-10 rounded-xl border-slate-200 text-xs font-medium"
                 />
@@ -413,10 +402,10 @@ export function UserFormView({
               </div>
               <div>
                 <legend className="text-sm font-extrabold text-slate-900">
-                  2. Phân quyền Vai trò ABAC & Trạng thái
+                  {t("form.roleSection")}
                 </legend>
                 <p className="text-xs font-medium text-slate-500">
-                  Kiểm soát truy cập theo vai trò nghiệp vụ chuỗi cung ứng lạnh
+                  {t("form.roleSectionHint")}
                 </p>
               </div>
             </div>
@@ -492,9 +481,9 @@ export function UserFormView({
 
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-xs font-medium text-slate-600">
               <span className="font-bold text-slate-800">
-                Phạm vi quyền ({tRole(role)}):{" "}
-              </span>
-              {ROLE_CAPABILITIES[role]}
+                {t("form.roleScope", { role: tRole(role) })}
+              </span>{" "}
+              {t(`capabilities.${role}`)}
             </div>
 
             {!selfModifyCheck.allowed && (
@@ -512,7 +501,7 @@ export function UserFormView({
           <div className="rounded-2xl bg-[#0F172A] p-5 text-white shadow-sm">
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
-                VERITRACE ABAC CREDENTIAL
+                {t("form.credentialTitle")}
               </span>
               <RoleBadge
                 role={role}
@@ -523,7 +512,7 @@ export function UserFormView({
 
             <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4 text-left">
               <p className="text-sm font-extrabold text-white">
-                {fullName.trim() || "Nhân sự mới"}
+                {fullName.trim() || t("form.newPerson")}
               </p>
               <p className="mt-0.5 font-mono text-xs text-slate-300">
                 {email.trim() || "user@enterprise.example"}
@@ -531,7 +520,7 @@ export function UserFormView({
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-3 text-left">
                 <div>
                   <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    Tenant Code
+                    {t("form.tenantCode")}
                   </p>
                   <p className="mt-0.5 font-mono text-xs font-bold text-white">
                     {currentUser?.tenant.code ?? "—"}
@@ -539,7 +528,7 @@ export function UserFormView({
                 </div>
                 <div>
                   <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    GS1 Company Prefix
+                    {t("form.gcp")}
                   </p>
                   <p className="mt-0.5 font-mono text-xs font-bold text-blue-300">
                     {currentUser?.tenant.gs1_company_prefix ?? "—"}
@@ -549,7 +538,7 @@ export function UserFormView({
             </div>
 
             <p className="mt-3 text-center text-[11px] font-medium text-slate-400">
-              Mọi phiên JWT RS256 đều được gắn chặt với Tenant & Role này
+              {t("form.credentialHint")}
             </p>
           </div>
 
@@ -558,7 +547,7 @@ export function UserFormView({
             <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
               <ClipboardCheck className="size-4 text-[#2563EB]" />
               <h2 className="text-sm font-extrabold text-slate-900">
-                Kiểm tra Điều kiện Nghiệp vụ
+                {t("form.checksSection")}
               </h2>
             </div>
 
@@ -585,7 +574,7 @@ export function UserFormView({
                         : "bg-amber-50 text-amber-700",
                     )}
                   >
-                    {item.ok ? "PASS" : "WAIT"}
+                    {item.ok ? tApp("checkPassed") : tApp("checkPending")}
                   </span>
                 </li>
               ))}
