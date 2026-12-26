@@ -34,7 +34,7 @@ export function ShipmentRouteCard({
 }) {
   const t = useTranslations("shipments.route");
   const format = useColdChainFormat();
-  const { track } = monitoring;
+  const { track, isWholeTrack } = monitoring;
   const { min_temp_celsius: minTemp, max_temp_celsius: maxTemp } =
     shipment.product;
 
@@ -83,7 +83,7 @@ export function ShipmentRouteCard({
       value: `${format.number(distanceKm(shipment.origin, shipment.destination), 1)} km`,
     },
     {
-      label: t("travelled"),
+      label: t(isWholeTrack ? "travelled" : "travelledLately"),
       value:
         track.length > 1 ? `${format.number(pathLengthKm(track), 1)} km` : "—",
     },

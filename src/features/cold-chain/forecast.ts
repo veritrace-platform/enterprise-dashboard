@@ -93,8 +93,12 @@ const WINDOW_MS = {
   raw: 60 * 60_000,
   "1m": 24 * 60 * 60_000,
   "15m": 7 * 24 * 60 * 60_000,
-  track: 6 * 60 * 60_000,
 } as const;
+
+/** The most raw readings the API returns at once. */
+const TRACK_WINDOW_MS = 6 * 60 * 60_000;
+/** What the map loads of a journey: its latest day at most. */
+const MAX_TRACK_WINDOWS = 4;
 
 /** Whether readings are still arriving, or arrived a moment ago. */
 export function isLiveJourney(
@@ -134,9 +138,6 @@ export function defaultResolution(
   return length <= WINDOW_MS["1m"] ? "1m" : "15m";
 }
 
-/** Keeps the live track window, and with it the query key, stable for 10 minutes. */
-const TRACK_STEP_MS = 10 * 60_000;
-
 /**
  * The window of readings to load. The API counts back from now, which leaves the chart of a finished journey empty, so
  * a journey whose last reading is old is anchored at that reading. A live journey keeps the default window.
@@ -153,17 +154,48 @@ export function readingWindow(
     ? Date.parse(exposure.last_reading_at)
     : null;
   if (last === null || isLiveJourney(exposure, now)) {
-    if (scope !== "track") {
-      return {};
-    }
-    const step = Math.floor(now / TRACK_STEP_MS) * TRACK_STEP_MS;
-    return {
-      from: new Date(step + TRACK_STEP_MS - WINDOW_MS.track).toISOString(),
-    };
+    return {};
   }
   const to = last + 1_000;
   return {
     from: new Date(to - WINDOW_MS[scope]).toISOString(),
     to: new Date(to).toISOString(),
   };
+}
+
+/**
+ * The consecutive windows of raw readings that make up the route of a journey. They count from the first reading, so
+ * the windows of a live journey stay the same while it goes on. `isWhole` is false when the journey is longer than what
+ * the map loads.
+ */
+export function trackWindows(
+  exposure:
+    | Pick<
+        ThermalExposure,
+        "monitoring_ended" | "first_reading_at" | "last_reading_at"
+      >
+    | null
+    | undefined,
+  now = Date.now(),
+): { windows: ReadingWindow[]; isWhole: boolean } {
+  if (!exposure) {
+    return { windows: [{}], isWhole: true };
+  }
+  if (!exposure.first_reading_at || !exposure.last_reading_at) {
+    return { windows: [], isWhole: true };
+  }
+  const first = Date.parse(exposure.first_reading_at);
+  const end = isLiveJourney(exposure, now)
+    ? now
+    : Date.parse(exposure.last_reading_at);
+  const count = Math.floor(Math.max(end - first, 0) / TRACK_WINDOW_MS) + 1;
+  const skipped = Math.max(count - MAX_TRACK_WINDOWS, 0);
+  const windows = Array.from({ length: count - skipped }, (_, index) => {
+    const from = first + (skipped + index) * TRACK_WINDOW_MS;
+    return {
+      from: new Date(from).toISOString(),
+      to: new Date(from + TRACK_WINDOW_MS).toISOString(),
+    };
+  });
+  return { windows, isWhole: skipped === 0 };
 }

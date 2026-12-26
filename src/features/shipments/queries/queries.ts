@@ -1,6 +1,8 @@
 import {
   keepPreviousData,
+  type UseQueryResult,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -28,6 +30,8 @@ import {
 } from "../api";
 import type {
   Position,
+  Reading,
+  ReadingBucket,
   ShipmentCreateRequest,
   ShipmentListFilters,
 } from "../types";
@@ -81,6 +85,34 @@ export function useShipmentReadingsQuery(
     placeholderData: keepPreviousData,
     refetchInterval,
   });
+}
+
+/** The raw readings of several windows, oldest first. Each window is cached on its own. */
+export function useShipmentTrackQuery(
+  sscc: string | undefined,
+  windows: ReadonlyArray<Pick<ReadingQuery, "from" | "to">>,
+  enabled = true,
+) {
+  return useQueries({
+    queries: windows.map((window) => {
+      const query: ReadingQuery = { resolution: "raw", ...window };
+      return {
+        queryKey: queryKeys.telemetry.readings(sscc ?? "", query),
+        queryFn: () => fetchShipmentReadings(sscc ?? "", query),
+        enabled: Boolean(sscc) && enabled,
+      };
+    }),
+    combine: combineReadings,
+  });
+}
+
+// Defined once, so that the combined readings change only when a window does.
+function combineReadings(
+  results: UseQueryResult<Awaited<ReturnType<typeof fetchShipmentReadings>>>[],
+) {
+  return results.flatMap(
+    (result): Array<Reading | ReadingBucket> => result.data?.items ?? [],
+  );
 }
 
 export function useShipmentIncidentsQuery(

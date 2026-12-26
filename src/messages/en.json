@@ -624,6 +624,7 @@
       "breachStretch": "Out of temperature bounds",
       "directDistance": "Straight line",
       "travelled": "Travelled",
+      "travelledLately": "Travelled (latest part)",
       "toDestination": "To destination"
     },
     "list": {

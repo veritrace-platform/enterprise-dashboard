@@ -8,6 +8,7 @@ import {
   minutesToExcursion,
   readingWindow,
   type ThermalExposure,
+  trackWindows,
   type Warning,
 } from "@/features/cold-chain/forecast";
 
@@ -147,17 +148,60 @@ describe("readingWindow", () => {
       to: new Date(Date.parse(last) + 1_000).toISOString(),
     });
   });
+});
 
-  it("keeps the live track window stable between refreshes and within the 6 hours the API allows", () => {
-    const first = readingWindow(exposure(), "track", NOW);
-    const later = readingWindow(
+describe("trackWindows", () => {
+  const HOUR = 60;
+
+  it("covers a finished journey from its first to its last reading", () => {
+    const { windows, isWhole } = trackWindows(
+      exposure({
+        monitoring_ended: true,
+        first_reading_at: at(-10 * HOUR),
+        last_reading_at: at(0),
+      }),
+      NOW + 24 * HOUR * 60_000,
+    );
+    expect(windows).toEqual([
+      { from: at(-10 * HOUR), to: at(-4 * HOUR) },
+      { from: at(-4 * HOUR), to: at(2 * HOUR) },
+    ]);
+    expect(isWhole).toBe(true);
+  });
+
+  it("keeps the windows of a live journey until it needs another one", () => {
+    const start = trackWindows(exposure(), NOW).windows;
+    const minutesLater = trackWindows(
       exposure({ last_reading_at: at(5) }),
-      "track",
       NOW + 5 * 60_000,
+    ).windows;
+    const hoursLater = trackWindows(
+      exposure({ last_reading_at: at(6 * HOUR) }),
+      NOW + 6 * HOUR * 60_000,
+    ).windows;
+    expect(start).toHaveLength(1);
+    expect(minutesLater).toEqual(start);
+    expect(hoursLater).toHaveLength(2);
+    expect(hoursLater[0]).toEqual(start[0]);
+  });
+
+  it("keeps to the latest part of a journey of days, and says so", () => {
+    const { windows, isWhole } = trackWindows(
+      exposure({ first_reading_at: at(-49 * HOUR) }),
+      NOW,
     );
-    expect(later).toEqual(first);
-    expect(NOW - Date.parse(first.from ?? "")).toBeLessThanOrEqual(
-      6 * 60 * 60_000,
-    );
+    expect(windows).toHaveLength(4);
+    expect(windows.at(-1)).toEqual({ from: at(-HOUR), to: at(5 * HOUR) });
+    expect(isWhole).toBe(false);
+  });
+
+  it("loads nothing before the first reading, and the default window without an exposure", () => {
+    expect(
+      trackWindows(
+        exposure({ first_reading_at: null, last_reading_at: null }),
+        NOW,
+      ).windows,
+    ).toEqual([]);
+    expect(trackWindows(null, NOW).windows).toEqual([{}]);
   });
 });

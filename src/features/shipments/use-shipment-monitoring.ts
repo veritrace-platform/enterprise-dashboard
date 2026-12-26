@@ -5,6 +5,7 @@ import {
   defaultResolution,
   mergeReadings,
   readingWindow,
+  trackWindows,
   useShipmentWarningsQuery,
   useThermalExposureQuery,
 } from "@/features/cold-chain";
@@ -12,6 +13,7 @@ import type { NotificationReading } from "@/lib/realtime/events";
 import {
   useShipmentIncidentsQuery,
   useShipmentReadingsQuery,
+  useShipmentTrackQuery,
 } from "./queries/queries";
 import type { Shipment } from "./types";
 
@@ -57,11 +59,8 @@ export function useShipmentMonitoring(shipment: Shipment | undefined) {
     windowKnown,
     isMonitored && resolution !== "raw" ? BUCKET_REFRESH_MS : false,
   );
-  const trackQuery = useShipmentReadingsQuery(
-    sscc,
-    { resolution: "raw", ...readingWindow(exposure, "track") },
-    windowKnown,
-  );
+  const { windows, isWhole } = trackWindows(exposure);
+  const trackReadings = useShipmentTrackQuery(sscc, windows, windowKnown);
 
   // Live readings extend the raw series; the averages of the other resolutions are read again every minute instead.
   const readings = useMemo(
@@ -73,8 +72,8 @@ export function useShipmentMonitoring(shipment: Shipment | undefined) {
     [chartQuery.data?.items, live, resolution],
   );
   const track = useMemo(
-    () => buildTrack(trackQuery.data?.items ?? [], live),
-    [trackQuery.data?.items, live],
+    () => buildTrack(trackReadings, live),
+    [trackReadings, live],
   );
 
   return {
@@ -82,6 +81,7 @@ export function useShipmentMonitoring(shipment: Shipment | undefined) {
     setResolution,
     readings,
     track,
+    isWholeTrack: isWhole,
     incidents: incidentsQuery.data?.items,
     warnings: warningsQuery.data?.items,
     exposure,
