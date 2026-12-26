@@ -43,3 +43,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
  *.md
+
+# pnpm store
+.pnpm-store/
