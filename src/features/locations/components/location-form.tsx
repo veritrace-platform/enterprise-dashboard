@@ -212,7 +212,7 @@ export function LocationFormView({
       <header>
         <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
           <Link href="/catalog/locations" className="hover:text-slate-700">
-            Danh mục chuẩn GS1
+            {t("breadcrumb")}
           </Link>
           <span>›</span>
           <span className="text-[#2563EB]">
@@ -254,7 +254,7 @@ export function LocationFormView({
                 <Building2 className="size-4" />
               </span>
               <legend className="text-sm font-extrabold text-slate-900">
-                Định danh Cơ sở GLN-13 &amp; Địa chỉ
+                {t("form.identitySection")}
               </legend>
             </div>
 
@@ -393,7 +393,7 @@ export function LocationFormView({
                 <MapPin className="size-4" />
               </span>
               <legend className="text-sm font-extrabold text-slate-900">
-                Tọa độ GPS &amp; Vùng Giám sát Geo-fence
+                {t("form.positionSection")}
               </legend>
             </div>
 
@@ -521,7 +521,7 @@ export function LocationFormView({
                   <QrCode className="size-4" />
                 </span>
                 <h2 className="text-sm font-extrabold text-slate-900">
-                  Cấu trúc GS1 GLN-13
+                  {t("form.structureSection")}
                 </h2>
               </div>
               <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-mono text-[10px] font-bold text-[#2563EB]">
@@ -531,14 +531,15 @@ export function LocationFormView({
 
             <div className="mt-4 rounded-2xl bg-[#0F172A] p-5 text-center text-white">
               <div className="font-mono text-[10px] font-bold tracking-widest text-slate-400 uppercase">
-                GS1 AI (414) GLOBAL LOCATION NUMBER
+                {t("form.glnName")}
               </div>
               <div className="mt-2 font-mono text-lg font-extrabold tracking-wider text-white">
                 (414) {formatGln(gln || `${gcp}000025`)}
               </div>
               <div className="mt-2 text-[11px] font-medium text-blue-300">
-                Geo-fence: {radiusValid ? Math.round(parsedRadius) : 200}m ·
-                WGS-84
+                {t("form.geofenceShort")}{" "}
+                {radiusValid ? Math.round(parsedRadius) : 200}
+                {t("form.wgs84Suffix")}
               </div>
             </div>
           </div>
@@ -549,26 +550,26 @@ export function LocationFormView({
                 <ClipboardCheck className="size-4" />
               </span>
               <h2 className="text-sm font-extrabold text-slate-900">
-                Kiểm tra Ràng buộc Nghiệp vụ
+                {t("form.checksSection")}
               </h2>
             </div>
 
             <ul className="space-y-2.5 text-xs">
               {[
                 {
-                  label: `GLN-13 bắt đầu bằng GCP (${gcp}) & Check Digit Mod10`,
+                  label: t("form.checkGln", { gcp }),
                   passed: mode === "edit" || Boolean(liveGlnCheck?.valid),
                 },
                 {
-                  label: "Tên cơ sở, địa chỉ và tỉnh/thành đầy đủ",
+                  label: t("form.checkAddress"),
                   passed: Boolean(name.trim() && address.trim() && city.trim()),
                 },
                 {
-                  label: "Tọa độ WGS-84 hợp lệ (-90..90, -180..180)",
+                  label: t("form.checkPosition"),
                   passed: coordsValid,
                 },
                 {
-                  label: "Bán kính Geo-fence trong khoảng 50m – 5000m",
+                  label: t("form.checkRadius"),
                   passed: radiusValid,
                 },
               ].map((item) => (
@@ -593,7 +594,7 @@ export function LocationFormView({
                         : "bg-slate-200/70 text-slate-500",
                     )}
                   >
-                    {item.passed ? "PASS" : "WAIT"}
+                    {item.passed ? tApp("checkPassed") : tApp("checkPending")}
                   </span>
                 </li>
               ))}

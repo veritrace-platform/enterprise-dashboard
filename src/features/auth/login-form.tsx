@@ -31,12 +31,10 @@ export function LoginForm() {
   const emailErrorId = useId();
   const passwordId = useId();
   const passwordErrorId = useId();
-  const rememberId = useId();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberDevice, setRememberDevice] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<{
     email?: string;
     password?: string;
@@ -133,7 +131,10 @@ export function LoginForm() {
               className="block text-[13.5px] font-bold text-slate-800"
             >
               {tAuth("email")}{" "}
-              <abbr title="required" className="text-rose-500 no-underline">
+              <abbr
+                title={tAuth("required")}
+                className="text-rose-500 no-underline"
+              >
                 *
               </abbr>
             </label>
@@ -157,16 +158,13 @@ export function LoginForm() {
                 aria-invalid={Boolean(fieldErrors.email)}
                 aria-describedby={fieldErrors.email ? emailErrorId : undefined}
                 className={cn(
-                  "h-12 w-full rounded-xl border bg-[#FAFCFF] pr-36 pl-11 text-[14px] font-medium text-slate-900 transition outline-none placeholder:text-slate-400 focus:bg-white focus:ring-2",
+                  "h-12 w-full rounded-xl border bg-[#FAFCFF] pr-4 pl-11 text-[14px] font-medium text-slate-900 transition outline-none placeholder:text-slate-400 focus:bg-white focus:ring-2",
                   fieldErrors.email
                     ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
                     : "border-slate-200/90 focus:border-[#2563EB] focus:ring-[#2563EB]/15",
                 )}
                 required
               />
-              <span className="pointer-events-none absolute right-2.5 rounded-md bg-[#EEF3FB] px-2.5 py-1 text-[11px] font-bold tracking-wide text-slate-500">
-                {tAuth("emailBadge")}
-              </span>
             </div>
 
             {fieldErrors.email && (
@@ -188,17 +186,13 @@ export function LoginForm() {
                 className="block text-[13.5px] font-bold text-slate-800"
               >
                 {tAuth("password")}{" "}
-                <abbr title="required" className="text-rose-500 no-underline">
+                <abbr
+                  title={tAuth("required")}
+                  className="text-rose-500 no-underline"
+                >
                   *
                 </abbr>
               </label>
-
-              <button
-                type="button"
-                className="text-[12.5px] font-bold text-[#2563EB] hover:underline"
-              >
-                {tAuth("forgotPassword")}
-              </button>
             </div>
 
             <div className="relative flex items-center">
@@ -255,28 +249,6 @@ export function LoginForm() {
                 {fieldErrors.password}
               </p>
             )}
-          </div>
-
-          {/* Device Compliance Checkbox & Timeout Info */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-            <label
-              htmlFor={rememberId}
-              className="inline-flex cursor-pointer items-center gap-2.5 text-[13px] font-semibold text-slate-600 select-none"
-            >
-              <input
-                id={rememberId}
-                name="rememberDevice"
-                type="checkbox"
-                checked={rememberDevice}
-                onChange={(e) => setRememberDevice(e.target.checked)}
-                className="size-4 rounded border-slate-300 accent-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/30"
-              />
-              <span>{tAuth("rememberDevice")}</span>
-            </label>
-
-            <small className="text-[12px] font-semibold text-slate-400">
-              {tAuth("idleTimeout")}
-            </small>
           </div>
         </fieldset>
 

@@ -163,7 +163,7 @@ export function OverviewDashboard() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-            <span>Tổng quan vận hành</span>
+            <span>{t("title")}</span>
             <span>›</span>
             <span className="text-slate-700">GS1 Control Tower</span>
           </div>
@@ -187,7 +187,7 @@ export function OverviewDashboard() {
               className={cn("size-3.5", isRefreshing && "animate-spin")}
               aria-hidden="true"
             />
-            <span>Làm mới</span>
+            <span>{t("refresh")}</span>
           </Button>
           {canLot && (
             <Button
@@ -200,7 +200,7 @@ export function OverviewDashboard() {
                   className="size-3.5 text-[#2563EB]"
                   aria-hidden="true"
                 />
-                <span>Khởi tạo lô</span>
+                <span>{t("commissionLot")}</span>
               </Link>
             </Button>
           )}
@@ -228,7 +228,7 @@ export function OverviewDashboard() {
             {formatQuantity(createdCount, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Trên tổng {totalShipments} vận đơn
+            {t("ofAllShipments", { totalShipments })}
           </div>
         </div>
 
@@ -240,7 +240,7 @@ export function OverviewDashboard() {
             {formatQuantity(inTransitCount, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Đang phát sóng IoT
+            {t("inTransitHint")}
           </div>
         </div>
 
@@ -252,7 +252,7 @@ export function OverviewDashboard() {
             {formatQuantity(deliveredCount, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Hoàn tất ePOD
+            {t("deliveredHint")}
           </div>
         </div>
 
@@ -264,7 +264,7 @@ export function OverviewDashboard() {
             {formatQuantity(recalledCount, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Khóa vận hành khẩn cấp
+            {t("recalledHint")}
           </div>
         </div>
 
@@ -276,7 +276,7 @@ export function OverviewDashboard() {
             {formatQuantity(openBreachTotal, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Vượt ngưỡng nhiệt độ
+            {t("openBreachesHint")}
           </div>
         </div>
 
@@ -288,7 +288,7 @@ export function OverviewDashboard() {
             {formatQuantity(incidentCounts?.last_24h_count ?? 0, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Xác nhận trong 24h qua
+            {t("breaches24hHint")}
           </div>
         </div>
 
@@ -316,12 +316,12 @@ export function OverviewDashboard() {
               </span>
               <div>
                 <h2 className="text-sm font-extrabold text-slate-900">
-                  Phân bổ Trạng thái Luồng Vận đơn
+                  {t("distributionTitle")}
                 </h2>
                 <p className="text-xs font-medium text-slate-400">
-                  Tỷ trọng trực tiếp trên{" "}
-                  {formatQuantity(totalShipments, locale)} vận đơn toàn mạng
-                  lưới
+                  {t("distributionHint", {
+                    totalShipments: formatQuantity(totalShipments, locale),
+                  })}
                 </p>
               </div>
             </div>
@@ -329,7 +329,7 @@ export function OverviewDashboard() {
               href="/shipments"
               className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:underline"
             >
-              Mở bảng vận đơn
+              {t("openShipments")}
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -395,7 +395,7 @@ export function OverviewDashboard() {
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
-                COLD-CHAIN INTEGRITY INDEX
+                {t("safeShareTitle")}
               </span>
               <span
                 className={cn(
@@ -406,7 +406,9 @@ export function OverviewDashboard() {
                 )}
               >
                 <Activity className="size-3" aria-hidden="true" />
-                {realtimeStatus === "connected" ? "STREAMING" : "STANDBY"}
+                {realtimeStatus === "connected"
+                  ? t("liveData")
+                  : t("noLiveData")}
               </span>
             </div>
 
@@ -416,7 +418,7 @@ export function OverviewDashboard() {
                   {complianceRate}%
                 </p>
                 <p className="mt-0.5 text-xs font-medium text-slate-300">
-                  Tỷ lệ vận đơn giữ chuẩn nhiệt độ &amp; không bị thu hồi
+                  {t("safeShareHint")}
                 </p>
               </div>
               <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-emerald-400">
@@ -448,7 +450,7 @@ export function OverviewDashboard() {
               </div>
               <div className="flex items-center justify-between font-mono text-[10px] font-semibold text-slate-400">
                 <span>0%</span>
-                <span>SLA Target ≥ 95%</span>
+                <span>{t("safeShareTarget")}</span>
                 <span>100%</span>
               </div>
             </div>
@@ -456,13 +458,16 @@ export function OverviewDashboard() {
 
           <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3.5 text-xs">
             <span className="font-mono text-[11px] text-slate-300">
-              Tenant {user?.tenant.code} · GCP {user?.tenant.gs1_company_prefix}
+              {t("tenantLine", {
+                tenantCode: user?.tenant.code ?? "—",
+                gs1CompanyPrefix: user?.tenant.gs1_company_prefix ?? "—",
+              })}
             </span>
             <Link
               href="/alerts"
               className="inline-flex items-center gap-1 font-bold text-blue-300 hover:text-white"
             >
-              Kiểm tra cảnh báo
+              {t("checkAlerts")}
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -487,7 +492,7 @@ export function OverviewDashboard() {
                   {t("liveAlertFeed")}
                 </h2>
                 <p className="text-xs font-medium text-slate-400">
-                  {openBreaches.length} sự cố đang mở trên mạng lưới
+                  {t("openBreachesCount", { count: openBreaches.length })}
                 </p>
               </div>
             </div>
@@ -532,7 +537,10 @@ export function OverviewDashboard() {
                       </p>
                     </div>
                     <span className="shrink-0 rounded-lg bg-white px-2.5 py-1 font-mono text-xs font-extrabold text-rose-700 shadow-2xs">
-                      {formatTemperature(inc.extreme_temperature_celsius)}
+                      {formatTemperature(
+                        inc.extreme_temperature_celsius,
+                        locale,
+                      )}
                     </span>
                   </Link>
                 ))}
@@ -552,7 +560,7 @@ export function OverviewDashboard() {
                   {t("recentRecalls")}
                 </h2>
                 <p className="text-xs font-medium text-slate-400">
-                  {recentRecalls.length} vận đơn đang khóa thu hồi
+                  {t("recallsCount", { count: recentRecalls.length })}
                 </p>
               </div>
             </div>
@@ -617,7 +625,7 @@ export function OverviewDashboard() {
                 {t("recentShipments")}
               </h2>
               <p className="text-xs font-medium text-slate-400">
-                {recentItems.length} vận đơn cập nhật mới nhất
+                {t("recentCount", { count: recentItems.length })}
               </p>
             </div>
           </div>
@@ -653,12 +661,14 @@ export function OverviewDashboard() {
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-50/80 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                <TableHead className="pl-6">MÃ VẬN ĐƠN / SSCC-18</TableHead>
+                <TableHead className="pl-6">{t("columnShipment")}</TableHead>
                 <TableHead>{tShipments("columns.product")}</TableHead>
                 <TableHead>{tShipments("columns.route")}</TableHead>
                 <TableHead>{tShipments("columns.status")}</TableHead>
                 <TableHead>{tShipments("columns.createdAt")}</TableHead>
-                <TableHead className="pr-6 text-right">THAO TÁC</TableHead>
+                <TableHead className="pr-6 text-right">
+                  {t("columnActions")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -717,7 +727,7 @@ export function OverviewDashboard() {
                         className="h-8 gap-1.5 rounded-lg border-slate-200 px-3 text-xs font-bold text-slate-800 hover:bg-slate-50"
                       >
                         <Link href={`/shipments/${shipment.id}`}>
-                          <span>Chi tiết</span>
+                          <span>{t("details")}</span>
                           <ArrowRight className="size-3.5" aria-hidden="true" />
                         </Link>
                       </Button>
@@ -731,8 +741,10 @@ export function OverviewDashboard() {
       </div>
 
       <p className="text-[11px] font-medium text-slate-400">
-        Dữ liệu giám sát trực tiếp theo tenant {user?.tenant.code} (GCP{" "}
-        {user?.tenant.gs1_company_prefix}) · Chuẩn EPCIS 2.0 &amp; GS1.
+        {t("scopeNote", {
+          tenantCode: user?.tenant.code ?? "—",
+          gs1CompanyPrefix: user?.tenant.gs1_company_prefix ?? "—",
+        })}
       </p>
     </section>
   );

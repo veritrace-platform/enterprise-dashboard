@@ -90,22 +90,22 @@ export function TenantSettingsView() {
 
   const gcp = tenant?.gs1_company_prefix ?? "8930001";
   const serialLen = Math.max(1, 16 - gcp.length);
-  const sampleSerial = `${"0".repeat(Math.max(0, serialLen - 1))}1`;
+  const sampleSerial = "•".repeat(serialLen);
 
   const preconditions = [
     {
       id: "legalName",
-      label: "Tên pháp nhân doanh nghiệp hợp lệ",
+      label: t("checkLegalName"),
       ok: legalName.trim().length > 0,
     },
     {
       id: "extDigit",
-      label: `SSCC Extension Digit (${extensionDigit}) trong dải 0–9`,
+      label: t("checkExtension", { extensionDigit }),
       ok: EXTENSION_DIGITS.includes(extensionDigit),
     },
     {
       id: "gcp",
-      label: `GS1 Company Prefix cố định (${gcp})`,
+      label: t("checkPrefix", { gcp }),
       ok: Boolean(tenant?.gs1_company_prefix),
     },
   ];
@@ -115,7 +115,7 @@ export function TenantSettingsView() {
       {/* Breadcrumb + Header */}
       <div>
         <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-          <span>Quản trị Nền tảng</span>
+          <span>{t("breadcrumb")}</span>
           <span>›</span>
           <span>{t("title")}</span>
           <span>›</span>
@@ -171,11 +171,10 @@ export function TenantSettingsView() {
                     </div>
                     <div>
                       <legend className="text-sm font-extrabold text-slate-900">
-                        1. Định danh Pháp lý & GS1 Bất biến
+                        {t("identitySection")}
                       </legend>
                       <p className="text-xs font-medium text-slate-500">
-                        Được khóa cứng sau khi khởi tạo Tenant để bảo toàn tính
-                        toàn vẹn chuỗi mã GS1
+                        {t("identitySectionHint")}
                       </p>
                     </div>
                   </div>
@@ -280,7 +279,7 @@ export function TenantSettingsView() {
                       <SelectContent>
                         {EXTENSION_DIGITS.map((digit) => (
                           <SelectItem key={digit} value={digit}>
-                            Extension Digit {digit}
+                            {t("extensionOption", { digit })}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -302,7 +301,7 @@ export function TenantSettingsView() {
                 <div className="rounded-2xl bg-[#0F172A] p-5 text-center text-white shadow-sm">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
-                      GS1 AI (00) SSCC-18 GENERATOR
+                      {t("ssccPreviewTitle")}
                     </span>
                     <Barcode className="size-4 text-slate-400" />
                   </div>
@@ -322,29 +321,29 @@ export function TenantSettingsView() {
                         <p className="font-mono font-bold text-blue-300">
                           {extensionDigit}
                         </p>
-                        <p className="mt-0.5">Ext</p>
+                        <p className="mt-0.5">{t("partExtension")}</p>
                       </div>
                       <div className="rounded-lg bg-white/5 p-2">
                         <p className="font-mono font-bold text-white">{gcp}</p>
-                        <p className="mt-0.5">GCP</p>
+                        <p className="mt-0.5">{t("partPrefix")}</p>
                       </div>
                       <div className="rounded-lg bg-white/5 p-2">
                         <p className="font-mono font-bold text-slate-300">
-                          {serialLen} số
+                          {t("serialDigits", { serialLen })}
                         </p>
-                        <p className="mt-0.5">Serial</p>
+                        <p className="mt-0.5">{t("partSerial")}</p>
                       </div>
                       <div className="rounded-lg bg-white/5 p-2">
                         <p className="font-mono font-bold text-emerald-400">
                           Mod10
                         </p>
-                        <p className="mt-0.5">Check</p>
+                        <p className="mt-0.5">{t("partCheck")}</p>
                       </div>
                     </div>
                   </div>
 
                   <p className="mt-3 text-[11px] font-medium text-slate-400">
-                    Áp dụng cho các chuyến hàng cấp mới SSCC tự động
+                    {t("ssccPreviewHint")}
                   </p>
                 </div>
 
@@ -353,7 +352,7 @@ export function TenantSettingsView() {
                   <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
                     <ClipboardCheck className="size-4 text-[#2563EB]" />
                     <h2 className="text-sm font-extrabold text-slate-900">
-                      Kiểm tra Cấu hình Doanh nghiệp
+                      {t("checksSection")}
                     </h2>
                   </div>
 
@@ -380,7 +379,7 @@ export function TenantSettingsView() {
                               : "bg-amber-50 text-amber-700",
                           )}
                         >
-                          {item.ok ? "PASS" : "WAIT"}
+                          {item.ok ? tApp("checkPassed") : tApp("checkPending")}
                         </span>
                       </li>
                     ))}

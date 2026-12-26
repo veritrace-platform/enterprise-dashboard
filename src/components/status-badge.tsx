@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { LotStatus, ShipmentStatus, User } from "@/lib/auth/permission";
 import { cn } from "@/lib/utils";
 
@@ -86,6 +87,7 @@ export function LotStatusBadge({
   label?: string;
   className?: string;
 }) {
+  const tStatus = useTranslations("status");
   const isRecalled = status === "RECALLED";
   return (
     <span
@@ -104,20 +106,20 @@ export function LotStatusBadge({
           isRecalled ? "bg-rose-600" : "bg-emerald-600",
         )}
       />
-      {label ?? status}
+      {label ?? tStatus(status)}
     </span>
   );
 }
 
 export function ActiveStateBadge({
   active,
-  activeLabel = "ACTIVE",
-  inactiveLabel = "INACTIVE",
+  activeLabel,
+  inactiveLabel,
   className,
 }: {
   active: boolean;
-  activeLabel?: string;
-  inactiveLabel?: string;
+  activeLabel: string;
+  inactiveLabel: string;
   className?: string;
 }) {
   return (

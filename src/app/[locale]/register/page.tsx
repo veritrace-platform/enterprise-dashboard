@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { RegisterForm } from "@/features/auth";
 
-export const metadata: Metadata = {
-  title: "Đăng ký doanh nghiệp | GS1 Control Tower — VeriTrace",
-  description:
-    "Khởi tạo doanh nghiệp, trụ sở chính GLN-13 và tài khoản quản trị trên nền tảng truy xuất nguồn gốc chuỗi lạnh GS1 Control Tower (EPCIS 2.0).",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth");
+  return {
+    title: `${t("registerTenant")} | VeriTrace`,
+    description: t("metaDescription"),
+  };
+}
 
 export default function RegisterPage() {
   return <RegisterForm />;

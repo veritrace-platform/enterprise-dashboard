@@ -47,6 +47,7 @@ export function InventoryListView() {
   const { user } = useSession();
   const locale = useLocale();
   const t = useTranslations("inventory");
+  const tStatus = useTranslations("status");
   const tPerm = useTranslations("permissions");
 
   const [locationId, setLocationId] = useState("ALL");
@@ -167,7 +168,7 @@ export function InventoryListView() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-            <span>Kho bãi &amp; Lô sản xuất</span>
+            <span>{t("breadcrumb")}</span>
             <span>›</span>
             <span className="text-slate-700">{t("title")}</span>
           </div>
@@ -188,7 +189,7 @@ export function InventoryListView() {
             className="h-9 rounded-xl border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
             <Download className="size-3.5" />
-            <span>Xuất CSV</span>
+            <span>{t("exportCsv")}</span>
           </Button>
           {createShipmentPerm.allowed && (
             <Button
@@ -208,49 +209,49 @@ export function InventoryListView() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Dòng tồn kho khả dụng
+            {t("kpiRows")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-slate-900">
             {rawItems.length}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Đang hiển thị ({filteredItems.length}) bản ghi
+            {t("kpiRowsHint", { count: filteredItems.length })}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Tổng tồn khả dụng
+            {t("kpiTotal")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-[#2563EB]">
             {formatQuantity(totalOnHand, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            thùng hàng / đơn vị trên trang
+            {t("kpiTotalHint")}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Cơ sở kho lưu trữ
+            {t("kpiLocations")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-slate-900">
             {uniqueLocationsCount}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Kho GLN đang có số dư &gt; 0
+            {t("kpiLocationsHint")}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Lô sẵn sàng xuất (ACTIVE)
+            {t("kpiShippable")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-emerald-600">
             {activeBalancesCount}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Không bị khóa thu hồi
+            {t("kpiShippableHint")}
           </div>
         </div>
       </div>
@@ -263,7 +264,7 @@ export function InventoryListView() {
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Tìm theo kho GLN, mã lô, GTIN-14 hoặc tên sản phẩm..."
+              placeholder={t("searchPlaceholder")}
               className="h-9 rounded-xl border-slate-200 bg-slate-50/70 pl-9 text-xs font-medium"
             />
           </div>
@@ -271,14 +272,14 @@ export function InventoryListView() {
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                { id: "ALL", label: `Tất cả (${rawItems.length})` },
+                { id: "ALL", label: t("tabAll", { count: rawItems.length }) },
                 {
                   id: "ACTIVE",
-                  label: `ACTIVE (${activeBalancesCount})`,
+                  label: `${tStatus("ACTIVE")} (${activeBalancesCount})`,
                 },
                 {
                   id: "RECALLED",
-                  label: `RECALLED (${rawItems.length - activeBalancesCount})`,
+                  label: `${tStatus("RECALLED")} (${rawItems.length - activeBalancesCount})`,
                 },
               ] as const
             ).map((tab) => (
@@ -359,7 +360,7 @@ export function InventoryListView() {
               onClick={resetFilters}
               className="h-9 w-full rounded-xl border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 sm:w-auto"
             >
-              Xóa bộ lọc
+              {t("clearFilters")}
             </Button>
           </div>
         </div>
@@ -372,20 +373,20 @@ export function InventoryListView() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
           <div>
             <h2 className="text-sm font-extrabold text-slate-900">
-              Sổ cái Tồn kho Khả dụng (Balances &gt; 0)
+              {t("tableTitle")}
             </h2>
             <p className="mt-0.5 text-xs font-medium text-slate-400">
-              {filteredItems.length} dòng tồn ·{" "}
-              {formatQuantity(totalOnHand, locale)} đơn vị khả dụng
+              {t("tableSummary", {
+                count: filteredItems.length,
+                totalOnHand: formatQuantity(totalOnHand, locale),
+              })}
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-600">
               <Filter className="size-3.5" />
-              <span>
-                {statusTab === "ALL" ? "Tất cả trạng thái" : statusTab}
-              </span>
+              <span>{statusTab === "ALL" ? t("allStatuses") : statusTab}</span>
             </span>
             <Button
               type="button"
@@ -401,7 +402,7 @@ export function InventoryListView() {
                   inventoryQuery.isFetching && "animate-spin",
                 )}
               />
-              <span>Làm mới</span>
+              <span>{t("refresh")}</span>
             </Button>
           </div>
         </div>
@@ -429,13 +430,19 @@ export function InventoryListView() {
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-50/80 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                <TableHead className="pl-6">KHO LƯU TRỮ (GLN)</TableHead>
-                <TableHead>MÃ LÔ (AI 10)</TableHead>
-                <TableHead>SẢN PHẨM / GTIN-14</TableHead>
-                <TableHead>HẠN DÙNG</TableHead>
-                <TableHead>TRẠNG THÁI</TableHead>
-                <TableHead className="text-right">TỒN KHẢ DỤNG</TableHead>
-                <TableHead className="pr-6 text-right">CẬP NHẬT</TableHead>
+                <TableHead className="pl-6">
+                  {t("columns.locationGln")}
+                </TableHead>
+                <TableHead>{t("columns.lotAi")}</TableHead>
+                <TableHead>{t("columns.productGtin")}</TableHead>
+                <TableHead>{t("columns.expiration")}</TableHead>
+                <TableHead>{t("columns.status")}</TableHead>
+                <TableHead className="text-right">
+                  {t("columns.onHand")}
+                </TableHead>
+                <TableHead className="pr-6 text-right">
+                  {t("columns.updatedAt")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -496,11 +503,10 @@ export function InventoryListView() {
         {/* Pagination Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-6 py-3.5 text-xs text-slate-500">
           <div>
-            Hiển thị{" "}
-            <span className="font-bold text-slate-800">
-              {filteredItems.length === 0 ? 0 : 1}–{filteredItems.length}
-            </span>{" "}
-            dòng tồn kho
+            {t("showing", {
+              from: filteredItems.length === 0 ? 0 : 1,
+              to: filteredItems.length,
+            })}
           </div>
 
           <div className="flex items-center gap-2">
@@ -516,9 +522,9 @@ export function InventoryListView() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="10">10 / trang</SelectItem>
-                <SelectItem value="20">20 / trang</SelectItem>
-                <SelectItem value="50">50 / trang</SelectItem>
+                <SelectItem value="10">{t("perPage10")}</SelectItem>
+                <SelectItem value="20">{t("perPage20")}</SelectItem>
+                <SelectItem value="50">{t("perPage50")}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -561,8 +567,7 @@ export function InventoryListView() {
       </div>
 
       <p className="text-[11px] font-medium text-slate-400">
-        Dữ liệu sổ cái tồn kho theo tenant {user?.tenant.code} · Chuẩn GS1 GLN
-        &amp; GTIN-14.
+        {t("scopeNote", { tenantCode: user?.tenant.code ?? "—" })}
       </p>
     </section>
   );

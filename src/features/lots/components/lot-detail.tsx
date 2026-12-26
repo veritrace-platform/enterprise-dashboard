@@ -121,14 +121,14 @@ export function LotDetailView({ lotId }: { lotId: string }) {
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
             <Link href="/lots" className="hover:text-slate-700">
-              Kho bãi &amp; Lô sản xuất
+              {t("breadcrumb")}
             </Link>
             <span>›</span>
             <span className="font-mono text-[#2563EB]">{lot.lot_number}</span>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <h1 className="font-mono text-2xl font-extrabold tracking-tight text-slate-900">
-              Lô {lot.lot_number}
+              {t("detail.title", { lotNumber: lot.lot_number })}
             </h1>
             <LotStatusBadge status={lot.status} />
           </div>
@@ -148,7 +148,7 @@ export function LotDetailView({ lotId }: { lotId: string }) {
             >
               <Link href="/shipments/new">
                 <Plus className="size-4" />
-                <span>Lập vận đơn từ lô này</span>
+                <span>{t("detail.createShipment")}</span>
               </Link>
             </Button>
           )}
@@ -196,19 +196,19 @@ export function LotDetailView({ lotId }: { lotId: string }) {
             {formatQuantity(lot.quantity_commissioned, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            NSX: {lot.production_date}
+            {t("detail.producedOn", { productionDate: lot.production_date })}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Tồn kho khả dụng hiện tại
+            {t("detail.onHandNow")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-emerald-600">
             {formatQuantity(totalRemaining, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Tại {balances.length} kho lưu trữ
+            {t("detail.atLocations", { count: balances.length })}
           </div>
         </div>
 
@@ -220,7 +220,7 @@ export function LotDetailView({ lotId }: { lotId: string }) {
             {lot.expiration_date}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Hạn sử dụng chuẩn GS1 AI (17)
+            {t("detail.expirationAi")}
           </div>
         </div>
 
@@ -230,11 +230,11 @@ export function LotDetailView({ lotId }: { lotId: string }) {
             <span>{t("detail.tempBounds")}</span>
           </div>
           <div className="mt-1.5 font-mono text-xl font-extrabold text-[#2563EB]">
-            {formatTemperature(lot.min_temp_celsius)} –{" "}
-            {formatTemperature(lot.max_temp_celsius)}
+            {formatTemperature(lot.min_temp_celsius, locale)} –{" "}
+            {formatTemperature(lot.max_temp_celsius, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Áp dụng cho {shipments.length} vận đơn
+            {t("detail.usedByShipments", { count: shipments.length })}
           </div>
         </div>
       </div>
@@ -251,7 +251,7 @@ export function LotDetailView({ lotId }: { lotId: string }) {
                 {t("detail.balancesTitle")}
               </h2>
               <p className="text-xs font-medium text-slate-400">
-                {balances.length} cơ sở đang nắm giữ tồn kho
+                {t("detail.balancesHint", { count: balances.length })}
               </p>
             </div>
           </div>
@@ -303,7 +303,7 @@ export function LotDetailView({ lotId }: { lotId: string }) {
                 {t("detail.shipmentsTitle")}
               </h2>
               <p className="text-xs font-medium text-slate-400">
-                {shipments.length} vận đơn được phân bổ từ lô này
+                {t("detail.shipmentsHint", { count: shipments.length })}
               </p>
             </div>
           </div>

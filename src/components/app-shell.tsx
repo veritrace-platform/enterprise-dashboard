@@ -110,6 +110,7 @@ function SidebarNavigation({
   openAlertCount: number;
   onNavigate?: () => void;
 }) {
+  const tNav = useTranslations("nav");
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentStep = searchParams.get("step");
@@ -147,14 +148,14 @@ function SidebarNavigation({
 
   return (
     <nav
-      aria-label="Primary Sidebar Navigation"
+      aria-label={tNav("sidebarLabel")}
       className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
     >
       {/* OPERATIONAL OVERVIEW */}
       {canSeeNavItem(user, "overview") && (
         <div className="space-y-1">
           <div className="px-2.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-            OPERATIONAL OVERVIEW
+            {tNav("groupOverview")}
           </div>
           <ul className="space-y-0.5">
             <li>
@@ -173,7 +174,7 @@ function SidebarNavigation({
                   className="size-4 shrink-0"
                   aria-hidden="true"
                 />
-                <span>Control Tower</span>
+                <span>{tNav("controlTower")}</span>
               </Link>
             </li>
           </ul>
@@ -184,7 +185,7 @@ function SidebarNavigation({
       {canSeeNavItem(user, "shipments") && (
         <div className="space-y-1">
           <div className="px-2.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-            SHIPMENTS &amp; DISPATCH
+            {tNav("groupShipments")}
           </div>
           <ul className="space-y-0.5">
             <li>
@@ -203,7 +204,7 @@ function SidebarNavigation({
                   className="size-4 shrink-0"
                   aria-hidden="true"
                 />
-                <span>Quản lý vận đơn</span>
+                <span>{tNav("shipmentList")}</span>
               </Link>
             </li>
             {createShipmentAllowed && (
@@ -222,7 +223,7 @@ function SidebarNavigation({
                   )}
                 >
                   <FilePlus2 className="size-4 shrink-0" aria-hidden="true" />
-                  <span>Tạo vận đơn</span>
+                  <span>{tNav("shipmentCreate")}</span>
                 </Link>
               </li>
             )}
@@ -238,7 +239,7 @@ function SidebarNavigation({
                 )}
               >
                 <Truck className="size-4 shrink-0" aria-hidden="true" />
-                <span>Điều phối &amp; Gán tài xế</span>
+                <span>{tNav("shipmentDispatch")}</span>
               </Link>
             </li>
             <li>
@@ -253,7 +254,7 @@ function SidebarNavigation({
                 )}
               >
                 <KeySquare className="size-4 shrink-0" aria-hidden="true" />
-                <span>Cấp mã Pickup Dock</span>
+                <span>{tNav("shipmentPickup")}</span>
               </Link>
             </li>
             <li>
@@ -268,7 +269,7 @@ function SidebarNavigation({
                 )}
               >
                 <Link2 className="size-4 shrink-0" aria-hidden="true" />
-                <span>Hành trình &amp; Hash Chain</span>
+                <span>{tNav("shipmentJourney")}</span>
               </Link>
             </li>
           </ul>
@@ -278,7 +279,7 @@ function SidebarNavigation({
       {/* WAREHOUSE & LOTS */}
       <div className="space-y-1">
         <div className="px-2.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-          WAREHOUSE &amp; LOTS
+          {tNav("groupWarehouse")}
         </div>
         <ul className="space-y-0.5">
           {canSeeNavItem(user, "lots") && (
@@ -295,7 +296,7 @@ function SidebarNavigation({
                 )}
               >
                 <Layers className="size-4 shrink-0" aria-hidden="true" />
-                <span>Khởi tạo Lô - Commission</span>
+                <span>{tNav("lots")}</span>
               </Link>
             </li>
           )}
@@ -315,7 +316,7 @@ function SidebarNavigation({
                 )}
               >
                 <Boxes className="size-4 shrink-0" aria-hidden="true" />
-                <span>Bảng tồn kho Balances</span>
+                <span>{tNav("inventory")}</span>
               </Link>
             </li>
           )}
@@ -339,7 +340,7 @@ function SidebarNavigation({
                     className="size-4 shrink-0"
                     aria-hidden="true"
                   />
-                  <span>Thu hồi khẩn cấp Recall</span>
+                  <span>{tNav("alertCenter")}</span>
                 </span>
                 {openAlertCount > 0 && (
                   <span className="rounded-full bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-700">
@@ -357,7 +358,7 @@ function SidebarNavigation({
         canSeeNavItem(user, "products")) && (
         <div className="space-y-1">
           <div className="px-2.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-            MASTER DATA &amp; CATALOG
+            {tNav("groupCatalog")}
           </div>
           <ul className="space-y-0.5">
             {canSeeNavItem(user, "locations") && (
@@ -378,7 +379,7 @@ function SidebarNavigation({
                   )}
                 >
                   <MapPin className="size-4 shrink-0" aria-hidden="true" />
-                  <span>Địa điểm &amp; Geo-fence</span>
+                  <span>{tNav("locations")}</span>
                 </Link>
               </li>
             )}
@@ -400,7 +401,7 @@ function SidebarNavigation({
                   )}
                 >
                   <Package className="size-4 shrink-0" aria-hidden="true" />
-                  <span>Sản phẩm &amp; Nhiệt độ</span>
+                  <span>{tNav("products")}</span>
                 </Link>
               </li>
             )}
@@ -411,7 +412,7 @@ function SidebarNavigation({
       {/* PLATFORM */}
       <div className="space-y-1">
         <div className="px-2.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-          PLATFORM
+          {tNav("groupPlatform")}
         </div>
         <ul className="space-y-0.5">
           {canSeeNavItem(user, "users") && (
@@ -430,7 +431,7 @@ function SidebarNavigation({
                 )}
               >
                 <Users className="size-4 shrink-0" aria-hidden="true" />
-                <span>Quản lý Người dùng</span>
+                <span>{tNav("users")}</span>
               </Link>
             </li>
           )}
@@ -450,7 +451,7 @@ function SidebarNavigation({
                 )}
               >
                 <Settings className="size-4 shrink-0" aria-hidden="true" />
-                <span>System Settings</span>
+                <span>{tNav("settings")}</span>
               </Link>
             </li>
           )}
@@ -688,7 +689,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900">
         {/* Left GS1 Control Tower Sidebar (Desktop) */}
         <aside
-          aria-label="GS1 Control Tower Sidebar"
+          aria-label={tNav("sidebarLabel")}
           className="sticky top-0 hidden h-screen w-62 shrink-0 flex-col border-r border-slate-200/90 bg-white lg:flex"
         >
           <div className="flex h-14 items-center gap-2.5 border-b border-slate-200/80 px-4">
@@ -699,7 +700,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   VeriTrace Tower
                 </div>
                 <div className="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase">
-                  GS1 COLD-CHAIN ENGINE
+                  {tNav("productTagline")}
                 </div>
               </div>
             </Link>
@@ -730,9 +731,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             side="left"
             className="flex w-72 flex-col gap-0 border-r border-slate-200 bg-white p-0"
           >
-            <SheetTitle className="sr-only">VeriTrace Navigation</SheetTitle>
+            <SheetTitle className="sr-only">{tNav("menuTitle")}</SheetTitle>
             <SheetDescription className="sr-only">
-              Điều hướng các phân hệ GS1 Control Tower
+              {tNav("menuDescription")}
             </SheetDescription>
             <div className="flex h-14 items-center gap-2.5 border-b border-slate-200/80 px-4">
               <BrandMark />
@@ -741,7 +742,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   VeriTrace Tower
                 </div>
                 <div className="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase">
-                  GS1 COLD-CHAIN ENGINE
+                  {tNav("productTagline")}
                 </div>
               </div>
             </div>
@@ -765,7 +766,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(true)}
-                  aria-label="Mở menu điều hướng"
+                  aria-label={tNav("openMenu")}
                   className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 lg:hidden"
                 >
                   <Menu className="size-4.5" aria-hidden="true" />
@@ -795,7 +796,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     aria-hidden="true"
                   />
                   <span className="flex-1 truncate text-left">
-                    Tìm SSCC, GTIN, Lô hàng...
+                    {tNav("searchPlaceholder")}
                   </span>
                   <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500 sm:inline-block">
                     Ctrl K
@@ -825,7 +826,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     )}
                   />
                   <span>
-                    {realtimeStatus === "connected" ? "EPCIS Live" : "Offline"}
+                    {tRealtime(
+                      realtimeStatus === "connected"
+                        ? "connected"
+                        : "disconnected",
+                    )}
                   </span>
                 </output>
 
@@ -953,7 +958,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="min-w-0 flex-1 space-y-3.5">
                   <div>
                     <span className="font-mono text-[10px] font-bold tracking-widest text-rose-400 uppercase">
-                      CRITICAL CUSTODY LOCK
+                      {tNav("recallTag")}
                     </span>
                     <h2
                       id="recall-modal-title"
@@ -976,7 +981,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </div>
                     <div>
                       <dt className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                        Lot
+                        {tNav("lot")}
                       </dt>
                       <dd className="mt-0.5 font-mono font-bold text-rose-300">
                         {activeRecall.lot_number}

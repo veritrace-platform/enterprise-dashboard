@@ -152,7 +152,7 @@ export function LotListView() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-            <span>Kho bãi &amp; Lô sản xuất</span>
+            <span>{t("breadcrumb")}</span>
             <span>›</span>
             <span className="text-slate-700">{t("title")}</span>
           </div>
@@ -173,7 +173,7 @@ export function LotListView() {
             className="h-9 rounded-xl border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
             <Download className="size-3.5" />
-            <span>Xuất CSV</span>
+            <span>{t("exportCsv")}</span>
           </Button>
           <Button
             asChild
@@ -191,49 +191,49 @@ export function LotListView() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Tổng lô sản xuất
+            {t("kpiTotal")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-slate-900">
             {rawItems.length}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Hiển thị ({filteredItems.length}) theo bộ lọc
+            {t("kpiTotalHint", { count: filteredItems.length })}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Lô đang lưu hành
+            {t("kpiActive")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-emerald-600">
             {activeCount}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Trạng thái ACTIVE · đủ điều kiện xuất
+            {t("kpiActiveHint")}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Lô bị thu hồi
+            {t("kpiRecalled")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-rose-600">
             {recalledCount}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            Khóa điều phối khẩn cấp (RECALLED)
+            {t("kpiRecalledHint")}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="text-xs font-semibold text-slate-500">
-            Tổng sản lượng khởi tạo
+            {t("kpiQuantity")}
           </div>
           <div className="mt-1.5 font-mono text-2xl font-extrabold text-[#2563EB]">
             {formatQuantity(totalCommissioned, locale)}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-400">
-            đơn vị / thùng hàng GS1 AI (10)
+            {t("kpiQuantityHint")}
           </div>
         </div>
       </div>
@@ -246,7 +246,7 @@ export function LotListView() {
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Tìm theo mã lô AI (10), tên sản phẩm hoặc mã GTIN-14..."
+              placeholder={t("searchPlaceholder")}
               className="h-9 rounded-xl border-slate-200 bg-slate-50/70 pl-9 text-xs font-medium"
             />
           </div>
@@ -322,7 +322,7 @@ export function LotListView() {
             onClick={resetFilters}
             className="h-9 rounded-xl border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
           >
-            Xóa bộ lọc
+            {t("clearFilters")}
           </Button>
         </div>
       </div>
@@ -334,11 +334,14 @@ export function LotListView() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
           <div>
             <h2 className="text-sm font-extrabold text-slate-900">
-              Danh sách Lô sản xuất (GS1 AI 10)
+              {t("tableTitle")}
             </h2>
             <p className="mt-0.5 text-xs font-medium text-slate-400">
-              {filteredItems.length} lô · {activeCount} ACTIVE · {recalledCount}{" "}
-              RECALLED
+              {t("tableSummary", {
+                count: filteredItems.length,
+                activeCount,
+                recalledCount,
+              })}
             </p>
           </div>
 
@@ -363,7 +366,7 @@ export function LotListView() {
                   lotsQuery.isFetching && "animate-spin",
                 )}
               />
-              <span>Làm mới</span>
+              <span>{t("refresh")}</span>
             </Button>
           </div>
         </div>
@@ -401,13 +404,17 @@ export function LotListView() {
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-50/80 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                <TableHead className="pl-6">MÃ LÔ (AI 10)</TableHead>
-                <TableHead>SẢN PHẨM / GTIN-14</TableHead>
-                <TableHead>DẢI NHIỆT ĐỘ</TableHead>
-                <TableHead>NGÀY SX → HẠN DÙNG</TableHead>
-                <TableHead className="text-right">KHỞI TẠO</TableHead>
-                <TableHead>TRẠNG THÁI</TableHead>
-                <TableHead className="pr-6 text-right">THAO TÁC</TableHead>
+                <TableHead className="pl-6">{t("columns.lotAi")}</TableHead>
+                <TableHead>{t("columns.productGtin")}</TableHead>
+                <TableHead>{t("columns.tempBounds")}</TableHead>
+                <TableHead>{t("columns.dates")}</TableHead>
+                <TableHead className="text-right">
+                  {t("columns.quantity")}
+                </TableHead>
+                <TableHead>{t("columns.status")}</TableHead>
+                <TableHead className="pr-6 text-right">
+                  {t("columns.actions")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -437,8 +444,8 @@ export function LotListView() {
                   </TableCell>
                   <TableCell className="py-4">
                     <span className="inline-flex rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-bold text-[#2563EB]">
-                      {formatTemperature(lot.min_temp_celsius)} –{" "}
-                      {formatTemperature(lot.max_temp_celsius)}
+                      {formatTemperature(lot.min_temp_celsius, locale)} –{" "}
+                      {formatTemperature(lot.max_temp_celsius, locale)}
                     </span>
                   </TableCell>
                   <TableCell className="py-4 font-mono text-xs font-semibold text-slate-700">
@@ -472,11 +479,10 @@ export function LotListView() {
         {/* Pagination Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-6 py-3.5 text-xs text-slate-500">
           <div>
-            Hiển thị{" "}
-            <span className="font-bold text-slate-800">
-              {filteredItems.length === 0 ? 0 : 1}–{filteredItems.length}
-            </span>{" "}
-            lô sản xuất
+            {t("showing", {
+              from: filteredItems.length === 0 ? 0 : 1,
+              to: filteredItems.length,
+            })}
           </div>
 
           <div className="flex items-center gap-2">
@@ -492,9 +498,9 @@ export function LotListView() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="10">10 / trang</SelectItem>
-                <SelectItem value="20">20 / trang</SelectItem>
-                <SelectItem value="50">50 / trang</SelectItem>
+                <SelectItem value="10">{t("perPage10")}</SelectItem>
+                <SelectItem value="20">{t("perPage20")}</SelectItem>
+                <SelectItem value="50">{t("perPage50")}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -537,8 +543,7 @@ export function LotListView() {
       </div>
 
       <p className="text-[11px] font-medium text-slate-400">
-        Dữ liệu lô sản xuất theo tenant {user?.tenant.code} · Mã GTIN-14 &amp;
-        Batch/Lot AI (10) chuẩn GS1.
+        {t("scopeNote", { tenantCode: user?.tenant.code ?? "—" })}
       </p>
     </section>
   );

@@ -192,7 +192,7 @@ export function UserListView() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-            <span>Quản trị Nền tảng</span>
+            <span>{t("breadcrumb")}</span>
             <span>›</span>
             <span className="text-slate-700">{t("title")}</span>
           </div>
@@ -213,7 +213,7 @@ export function UserListView() {
             className="h-9 rounded-xl border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
             <Download className="size-3.5" />
-            Xuất CSV
+            {t("exportCsv")}
           </Button>
           <Button
             asChild
@@ -230,12 +230,14 @@ export function UserListView() {
       {/* 4 KPI Summary Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <p className="text-xs font-semibold text-slate-500">Tổng tài khoản</p>
+          <p className="text-xs font-semibold text-slate-500">
+            {t("kpiTotal")}
+          </p>
           <p className="mt-1.5 font-mono text-2xl font-extrabold text-slate-900">
             {items.length}
           </p>
           <p className="mt-1 text-[11px] font-medium text-slate-400">
-            Danh sách người dùng hiển thị
+            {t("kpiTotalHint")}
           </p>
         </div>
 
@@ -245,29 +247,31 @@ export function UserListView() {
             {activeCount}
           </p>
           <p className="mt-1 text-[11px] font-medium text-slate-400">
-            Được phép đăng nhập phiên mới
+            {t("kpiActiveHint")}
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <p className="text-xs font-semibold text-slate-500">
-            Quản trị & Điều hành
+            {t("kpiManagers")}
           </p>
           <p className="mt-1.5 font-mono text-2xl font-extrabold text-[#2563EB]">
             {opsCount}
           </p>
           <p className="mt-1 text-[11px] font-medium text-slate-400">
-            ADMIN & WAREHOUSE_MANAGER
+            {t("kpiManagersHint")}
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <p className="text-xs font-semibold text-slate-500">Đội ngũ Tài xế</p>
+          <p className="text-xs font-semibold text-slate-500">
+            {t("kpiDrivers")}
+          </p>
           <p className="mt-1.5 font-mono text-2xl font-extrabold text-sky-600">
             {driverCount}
           </p>
           <p className="mt-1 text-[11px] font-medium text-slate-400">
-            Vận hành Driver Mobile PWA
+            {t("kpiDriversHint")}
           </p>
         </div>
       </div>
@@ -282,8 +286,8 @@ export function UserListView() {
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Tìm theo họ tên, email, số điện thoại..."
-              aria-label="Tìm kiếm người dùng"
+              placeholder={t("searchPlaceholder")}
+              aria-label={t("searchLabel")}
               className="h-9 rounded-xl border-slate-200 bg-slate-50/70 pl-9 text-xs font-medium"
             />
           </div>
@@ -317,7 +321,7 @@ export function UserListView() {
                 className="h-9 rounded-xl border-slate-200 px-3 text-xs font-bold text-slate-600"
               >
                 <Filter className="size-3.5" />
-                Đặt lại bộ lọc
+                {t("clearFilters")}
               </Button>
             )}
 
@@ -383,14 +387,14 @@ export function UserListView() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-6 py-4">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-extrabold text-slate-900">
-              Danh bạ Tài khoản & Phân quyền ABAC
+              {t("tableTitle")}
             </h2>
             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-600">
               {items.length}
             </span>
           </div>
           <p className="text-xs font-medium text-slate-400">
-            Phân tách dữ liệu theo Tenant ({user?.tenant.code})
+            {t("tableScope", { tenantCode: user?.tenant.code ?? "—" })}
           </p>
         </div>
 
@@ -501,7 +505,7 @@ export function UserListView() {
         {/* Pagination Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-6 py-3.5">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <span>Hiển thị</span>
+            <span>{t("rowsPerPage")}</span>
             <Select
               value={String(pageSize)}
               onValueChange={(val) => {
@@ -513,9 +517,9 @@ export function UserListView() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="10">10 / trang</SelectItem>
-                <SelectItem value="20">20 / trang</SelectItem>
-                <SelectItem value="50">50 / trang</SelectItem>
+                <SelectItem value="10">{t("perPage10")}</SelectItem>
+                <SelectItem value="20">{t("perPage20")}</SelectItem>
+                <SelectItem value="50">{t("perPage50")}</SelectItem>
               </SelectContent>
             </Select>
           </div>

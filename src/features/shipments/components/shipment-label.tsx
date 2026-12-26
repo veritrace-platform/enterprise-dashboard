@@ -76,7 +76,7 @@ export function ShipmentLabelView({ shipmentId }: { shipmentId: string }) {
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
             <Link href="/shipments" className="hover:text-slate-700">
-              Vận chuyển &amp; Điều phối
+              {t("breadcrumb")}
             </Link>
             <span>›</span>
             <Link
@@ -86,7 +86,7 @@ export function ShipmentLabelView({ shipmentId }: { shipmentId: string }) {
               {shipment.sscc}
             </Link>
             <span>›</span>
-            <span className="text-[#2563EB]">Nhãn GS1-128</span>
+            <span className="text-[#2563EB]">{t("breadcrumbCurrent")}</span>
           </div>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
             {t("title")}
@@ -101,7 +101,7 @@ export function ShipmentLabelView({ shipmentId }: { shipmentId: string }) {
           >
             <Link href={`/shipments/${shipment.id}`}>
               <ArrowLeft className="size-3.5" />
-              <span>Quay lại vận đơn</span>
+              <span>{t("backToShipment")}</span>
             </Link>
           </Button>
           <Button
@@ -188,8 +188,8 @@ export function ShipmentLabelView({ shipmentId }: { shipmentId: string }) {
             </div>
             <div className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-center font-mono text-xs font-extrabold">
               {t("tempRange")}:{" "}
-              {formatTemperature(shipment.product.min_temp_celsius)} –{" "}
-              {formatTemperature(shipment.product.max_temp_celsius)}
+              {formatTemperature(shipment.product.min_temp_celsius, locale)} –{" "}
+              {formatTemperature(shipment.product.max_temp_celsius, locale)}
             </div>
           </div>
 
